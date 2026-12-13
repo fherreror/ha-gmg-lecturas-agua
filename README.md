@@ -48,7 +48,8 @@ To change preferences, open **Settings → Devices & services → Gómez Group M
 | Optional start date | Empty | Overrides the day count. Choose today or up to 1,826 days ago. Clear it to restore the rolling range. |
 | Supplies | All | Available in Options after discovery. An empty selection includes future supplies. Selecting specific supplies restricts downloads to that list. |
 
-Six-character suffixes distinguish supplies and meters with similar names.
+The account device is **GMG**. Supplies use the Billing suffix and meters use Meter.
+Use the pencil on each device to customize its name. The tariff selector follows the supply name.
 After expanding the range, save and press **Synchronize history**. Shortening it does not delete imported data.
 
 ### Buttons and recovery

@@ -3,6 +3,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .billing import DOMAIN
+from .naming import labels as display_labels
 
 
 class Entity(CoordinatorEntity):
@@ -28,7 +29,7 @@ class Entity(CoordinatorEntity):
 def register(hass, entry, add, cls, labels):
     c = entry.runtime_data
     registry = dr.async_get(hass)
-    known = set()
+    known = {}
 
     @callback
     def update():
@@ -41,11 +42,14 @@ def register(hass, entry, add, cls, labels):
                 name=title,
                 via_device_id=parent,
             )
-            if k not in known:
-                known.add(k)
+            if known.get(k) != title:
+                new = k not in known
+                known[k] = title
                 c.devices[k] = registry.async_get_or_create_from_info(
                     config_entry_id=entry.entry_id, device_info=info
                 ).id
+                if not new:
+                    return c.devices[k]
                 entities.extend(
                     cls(c, k, label, info, m)
                     for label in labels.get(level, ())
@@ -53,16 +57,23 @@ def register(hass, entry, add, cls, labels):
                 )
             return c.devices[k]
 
-        account = device(entry.unique_id, entry.title, "account")
+        account = device(entry.unique_id, "GMG", "account")
+        catalog = c.state.get("catalog", {}) | {
+            m["group"]: m["name"] for m in c.data.values()
+        }
+        supplies = display_labels(catalog, "billing", hass.config.language)
+        meters = display_labels(
+            {k: m["name"] for k, m in c.data.items()}, "meter", hass.config.language
+        )
         for k, m in c.data.items():
             group = device(
                 m["group"],
-                m["name"] + " · " + m["group"][:6],
+                supplies[m["group"]],
                 "water" if m["water"] else "supply",
                 account,
                 m,
             )
-            device(k, m["name"] + " · " + k[:6], "meter", group, m)
+            device(k, meters[k], "meter", group, m)
         if entities:
             add(entities)
 

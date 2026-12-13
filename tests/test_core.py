@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from homeassistant import bootstrap, config_entries, loader
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from custom_components.gomez_group_metering.billing import DOMAIN
 from custom_components.gomez_group_metering.models import Meter, Reading, Series
@@ -92,6 +93,12 @@ async def test_setup(tmp_path):
 
         with pytest.raises(HomeAssistantError):
             await c.sync(manual=True)
+        devices = dr.async_get(hass)
+        assert devices.async_get(c.devices[entry.unique_id]).name == "GMG"
+        meter_id = c.devices[next(iter(c.data))]
+        supply_id = c.devices[next(iter(c.data.values()))["group"]]
+        devices.async_update_device(meter_id, name_by_user="Kitchen")
+        devices.async_update_device(supply_id, name_by_user="Home")
         options = hass.config_entries.options
         r = await options.async_init(entry.entry_id)
         r = await options.async_configure(r["flow_id"], {"next_step_id": "tariff"})
@@ -107,6 +114,8 @@ async def test_setup(tmp_path):
         assert entry.options["rates"][g]["2024-01-01"] == ["1.55", "6"]
         assert entry.runtime_data.values[g]["price"] == Decimal("1.55")
         assert entry.runtime_data.data == c.data
+        assert devices.async_get(meter_id).name_by_user == "Kitchen"
+        assert devices.async_get(supply_id).name_by_user == "Home"
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
         await hass.async_stop(force=True)

@@ -49,7 +49,8 @@ Para modificar estos valores abre **Ajustes → Dispositivos y servicios → Gó
 | Fecha inicial opcional | Vacía | Sustituye al número de días. Admite desde hoy hasta 1.826 días atrás. Borra la fecha para volver al intervalo móvil. |
 | Suministros | Todos | Aparece en Opciones tras el descubrimiento. Vacío incluye también los suministros futuros. Una selección explícita limita la descarga a esos suministros. |
 
-Los sufijos de seis caracteres distinguen suministros y contadores con el mismo nombre.
+La cuenta se llama **GMG**. Cada suministro muestra «Facturación» y cada contador muestra «Contador».
+Para personalizarlos por separado, abre cada dispositivo y pulsa el lápiz. El selector de tarifas usa el nombre del suministro.
 Al ampliar el intervalo, guarda los cambios y pulsa **Sincronizar histórico**. Reducirlo no borra los datos ya importados.
 
 ### Botones y recuperación

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.2 (unreleased)
+
+- Distinguish GMG, billing and meter devices. Respect user names in tariff selection.
+
 ## 0.1.0-beta.1
 
 - Require Core 2026.12.2 and verify the meteorjson replacement during dependency audits.
