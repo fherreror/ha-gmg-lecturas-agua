@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.6 · Home Assistant Core 2026.12.2 or later · UI setup
+0.1.0-beta.7 · Home Assistant Core 2026.12.2 or later · UI setup
 
 The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
@@ -32,7 +32,7 @@ annual usage and costs in Energy. Heating, other supplies and hourly readings st
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. Select version `0.1.0-beta.6`, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.7`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
 
 If the version is missing, look for prereleases in the repository download selector in Marketplace.
@@ -297,6 +297,13 @@ The card reads Home Assistant. Refreshing the chart does not request readings fr
 
 Monthly and annual totals cover retrieved dates only. Billing readings can have lower precision than daily readings.
 
+### Water display precision
+
+GMG suggests three decimal places for water readings and usage in m³. For example, 0.001 m³ equals one litre.
+Extra zeros on a rounded billing reading do not increase the precision of the provider’s data.
+Manual precision settings take priority. To change one, open the entity settings and adjust display precision.
+Amounts in euros keep two decimals. Updating does not require a history sync.
+
 ## Account and device management
 
 To change your username or password, go to **Settings → Devices & services → Gómez Group Metering**.
@@ -369,8 +376,10 @@ Diagnostics contain counts and status flags. Never post credentials, bills, addr
 
 ## Quality tracking
 
-The [Bronze, Silver and Gold self-assessment](quality_scale.yaml) follows the [Home Assistant rules](https://contributors.home-assistant.io/core/quality-scale/rules/).
+The [Bronze, Silver, Gold and Platinum self-assessment](quality_scale.yaml) follows the [Home Assistant rules](https://contributors.home-assistant.io/core/quality-scale/rules/).
 Tests require more than 95% line and branch coverage per module and 100% coverage of the configuration flow.
+The asynchronous client uses Home Assistant’s HTTP session. GitHub Actions runs `mypy --strict` on all 13 modules.
+Registration in Core’s `.strict-typing` list requires inclusion in Core.
 GMG is a custom Marketplace integration without an official tier. Brand artwork ships in the local `brand/` folder.
 Publication in the Core brands repository is still pending.
 

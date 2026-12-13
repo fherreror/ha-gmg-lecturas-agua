@@ -1,9 +1,13 @@
 """Explicit allowlist only."""
 
+from homeassistant.core import HomeAssistant
+
 from .coordinator import GMGConfigEntry
 
 
-async def async_get_config_entry_diagnostics(hass, entry: GMGConfigEntry):
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: GMGConfigEntry
+) -> dict[str, int | bool]:
     c = entry.runtime_data
     return {
         "meters": len(c.data),

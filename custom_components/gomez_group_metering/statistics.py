@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from math import isclose
 
 from homeassistant.components.recorder import get_instance
@@ -14,13 +15,20 @@ from homeassistant.components.recorder.statistics import (
     async_add_external_statistics,
     statistics_during_period,
 )
+from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import VolumeConverter
 
 from .billing import DAY, DOMAIN, ZERO, costs, series
+from .models import Inventory, Point, Rates, Snapshot, Tariff
+
+type Curve = list[tuple[date, Decimal, Decimal]]
+type Batches = dict[str, list[StatisticData]]
 
 
-def remove_unpriced_costs(hass, group, old, new, last):
+def remove_unpriced_costs(
+    hass: HomeAssistant, group: str, old: Tariff | None, new: Tariff, last: date
+) -> None:
     """Clear only previously priced dates before the new first rate."""
     if not old:
         return
@@ -31,7 +39,7 @@ def remove_unpriced_costs(hass, group, old, new, last):
     if start >= end:
         return
 
-    def midnight(day):
+    def midnight(day: date) -> datetime:
         return dt_util.as_utc(
             datetime.combine(day, time.min, dt_util.DEFAULT_TIME_ZONE)
         )
@@ -43,10 +51,15 @@ def remove_unpriced_costs(hass, group, old, new, last):
     )
 
 
-def publish(hass, cache, rates, previous_rates=None):
-    batches = {}
+def publish(
+    hass: HomeAssistant,
+    cache: Inventory,
+    rates: Rates,
+    previous_rates: Rates | None = None,
+) -> Batches:
+    batches: Batches = {}
 
-    def send(k, name, unit, values):
+    def send(k: str, name: str, unit: str, values: Curve) -> None:
         if not values:
             return
         meta = StatisticMetaData(
@@ -71,7 +84,7 @@ def publish(hass, cache, rates, previous_rates=None):
         async_add_external_statistics(hass, meta, points)
         batches[meta["statistic_id"]] = points
 
-    groups = {}
+    groups: dict[str, list[tuple[Snapshot, list[Point]]]] = {}
     for k, m in cache.items():
         if not m["water"]:
             continue
@@ -90,14 +103,14 @@ def publish(hass, cache, rates, previous_rates=None):
             )
         if not schedule:
             continue
-        usage = {}
+        usage: dict[date, Decimal] = {}
         for _, points in items:
             for d, _, delta, _ in points:
                 if delta is not None:
                     usage[d] = usage.get(d, ZERO) + delta
         d = min(p[0][0] for _, p in items)
         fixed = variable = ZERO
-        curves = {k: [] for k in ("variable", "fixed", "cost")}
+        curves: dict[str, Curve] = {k: [] for k in ("variable", "fixed", "cost")}
         while d <= until:
             pair = costs(schedule, d, usage.get(d, ZERO))
             if pair:
@@ -111,7 +124,7 @@ def publish(hass, cache, rates, previous_rates=None):
     return batches
 
 
-async def verify(hass, batches):
+async def verify(hass: HomeAssistant, batches: Batches) -> tuple[int, date, date]:
     """Read back the requested rows after Recorder has processed queued jobs."""
     db = get_instance(hass)
     async with asyncio.timeout(60):
@@ -134,8 +147,8 @@ async def verify(hass, batches):
         for point in points:
             row = stored.get(point["start"].timestamp(), {})
             if all(
-                row.get(field) is not None
-                and isclose(row[field], point[field], abs_tol=1e-8, rel_tol=1e-12)
+                isinstance(stored_value := row.get(field), (int, float))
+                and isclose(stored_value, point[field], abs_tol=1e-8, rel_tol=1e-12)
                 for field in ("state", "sum")
             ):
                 verified += 1

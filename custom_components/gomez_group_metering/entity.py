@@ -1,17 +1,22 @@
+from collections.abc import Callable
+
 from homeassistant.const import EntityCategory
-from homeassistant.core import callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .billing import DOMAIN
-from .coordinator import GMGConfigEntry
+from .coordinator import Coordinator, GMGConfigEntry
+from .models import Snapshot, Value
 from .naming import labels as display_labels
 
 
-class Entity(CoordinatorEntity):
+class Entity(CoordinatorEntity[Coordinator]):
     _attr_has_entity_name = True
 
-    def __init__(self, c, k, label, info):
+    def __init__(self, c: Coordinator, k: str, label: str, info: DeviceInfo) -> None:
         super().__init__(c)
         self.k = k
         self.label = label
@@ -33,24 +38,30 @@ class Entity(CoordinatorEntity):
             self._attr_entity_registry_enabled_default = False
 
     @property
-    def value(self):
+    def value(self) -> Value:
         return self.coordinator.values.get(self.k, {}).get(self.label)
 
     @property
-    def available(self):
+    def available(self) -> bool:
         # Local account status and retry controls survive a provider outage.
         return self.k in self.coordinator.values and (
             self.k == self.coordinator.entry.unique_id or super().available
         )
 
 
-def register(hass, entry: GMGConfigEntry, add, cls, labels):
+def register(
+    hass: HomeAssistant,
+    entry: GMGConfigEntry,
+    add: AddConfigEntryEntitiesCallback,
+    cls: Callable[[Coordinator, str, str, DeviceInfo, Snapshot | None], Entity],
+    labels: dict[str, list[str]],
+) -> None:
     c = entry.runtime_data
     registry = dr.async_get(hass)
-    known: dict[str, tuple] = {}
+    known: dict[str, tuple[str, str | None, str]] = {}
 
     @callback
-    def removed(event):
+    def removed(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
         # The registry can reuse a deleted ID when a meter returns.
         for key, (_, _, device_id) in list(known.items()):
             if device_id == event.data["device_id"]:
@@ -66,11 +77,17 @@ def register(hass, entry: GMGConfigEntry, add, cls, labels):
     )
 
     @callback
-    def update():
-        entities = []
+    def update() -> None:
+        entities: list[Entity] = []
 
-        def device(k, title, level, parent=None, m=None):
-            serial = m.get("serial") if level == "meter" else None
+        def device(
+            k: str,
+            title: str,
+            level: str,
+            parent: str | None = None,
+            m: Snapshot | None = None,
+        ) -> str:
+            serial = m.get("serial") if level == "meter" and m is not None else None
             info = dr.DeviceInfo(
                 entry_type=None if level == "meter" else dr.DeviceEntryType.SERVICE,
                 configuration_url="https://abonados.gomezgroupmetering.com",
@@ -91,11 +108,11 @@ def register(hass, entry: GMGConfigEntry, add, cls, labels):
                 entities.extend(
                     cls(c, k, label, info, m)
                     for label in labels.get(level, ())
-                    if label != "hourly_usage" or m["hourly"]
+                    if label != "hourly_usage" or (m is not None and m["hourly"])
                 )
             return c.devices[k]
 
-        account = device(entry.unique_id, "GMG", "account")
+        account = device(c.account, "GMG", "account")
         catalog = c.state.get("catalog", {}) | {
             m["group"]: m["name"] for m in c.data.values()
         }
