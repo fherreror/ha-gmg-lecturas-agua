@@ -39,6 +39,18 @@
           "days": "Includes today. Used for initial and full downloads. Daily updates normally check 14 days.",
           "since": "Overrides the day count. After extending the range, save and press Synchronize history."
         }
+      },
+      "reconfigure": {
+        "title": "Update portal credentials",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Use your owner portal login, not an administrator account.",
+          "password": "Enter this account's password. Renew expired passwords in the portal first."
+        },
+        "description": "Sign in with the same account to preserve entities, history and tariffs."
       }
     },
     "error": {
@@ -51,7 +63,8 @@
     "abort": {
       "already_configured": "Account already configured.",
       "reauth_successful": "Authentication updated.",
-      "wrong_account": "Use the original account."
+      "wrong_account": "Use the original account.",
+      "reconfigure_successful": "Portal credentials updated."
     }
   },
   "options": {
@@ -168,7 +181,9 @@
   },
   "entity": {
     "sensor": {
-      "hourly_usage": {"name": "Latest hourly usage"},
+      "hourly_usage": {
+        "name": "Latest hourly usage"
+      },
       "last_sync": {
         "name": "Last successful update"
       },
@@ -254,6 +269,41 @@
       "history": {
         "name": "Synchronize history"
       }
+    }
+  },
+  "exceptions": {
+    "limited": {
+      "message": "The portal has limited requests. Wait before trying again."
+    },
+    "auth": {
+      "message": "Sign in again with your owner account."
+    },
+    "offline": {
+      "message": "The owner portal is temporarily unavailable."
+    },
+    "invalid": {
+      "message": "The portal returned incomplete or unexpected data."
+    },
+    "account": {
+      "message": "Use the original owner account."
+    },
+    "busy": {
+      "message": "A sync is running or the waiting period is active. Allow at least five minutes between updates."
+    },
+    "sync_failed": {
+      "message": "Synchronization failed. Check the connection and account status before retrying."
+    },
+    "recorder": {
+      "message": "Recorder is unavailable. Enable it before importing statistics."
+    },
+    "verify": {
+      "message": "Recorder could not verify the import. Check the saved statistics."
+    }
+  },
+  "issues": {
+    "missing_recorder": {
+      "title": "GMG needs Recorder to import statistics",
+      "description": "Enable Recorder and restart Home Assistant. If you only need live sensors, disable external statistics under GMG synchronization settings."
     }
   }
 }

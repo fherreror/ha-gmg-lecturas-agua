@@ -51,12 +51,15 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input=None):
-        return await self.login(user_input, True)
+        return await self.login(user_input, "reauth_confirm")
 
     async def async_step_user(self, user_input=None):
-        return await self.login(user_input, False)
+        return await self.login(user_input, "user")
 
-    async def login(self, data, reauth):
+    async def async_step_reconfigure(self, user_input=None):
+        return await self.login(user_input, "reconfigure")
+
+    async def login(self, data, step):
         errors = {}
         if data:
             client = Client(async_get_clientsession(self.hass), **data)
@@ -74,18 +77,21 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             else:
                 await self.async_set_unique_id(key(client.account))
-                if reauth:
+                if step != "user":
                     self._abort_if_unique_id_mismatch(reason="wrong_account")
                     handoff(self.hass, key(client.account), client)
                     return self.async_update_reload_and_abort(
-                        self._get_reauth_entry(), data_updates=data
+                        self._get_reauth_entry()
+                        if step == "reauth_confirm"
+                        else self._get_reconfigure_entry(),
+                        data_updates=data,
                     )
                 self._abort_if_unique_id_configured()
                 self.credentials = data
                 self.client = client
                 return await self.async_step_settings()
         return self.async_show_form(
-            step_id="reauth_confirm" if reauth else "user",
+            step_id=step,
             data_schema=vol.Schema(
                 {
                     vol.Required("username"): str,

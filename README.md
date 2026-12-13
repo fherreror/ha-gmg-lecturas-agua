@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.5 · Home Assistant Core 2026.12.2 or later · UI setup
+0.1.0-beta.6 · Home Assistant Core 2026.12.2 or later · UI setup
 
 The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
@@ -32,7 +32,7 @@ annual usage and costs in Energy. Heating, other supplies and hourly readings st
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. Select version `0.1.0-beta.5`, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.6`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
 
 If the version is missing, look for prereleases in the repository download selector in Marketplace.
@@ -297,10 +297,58 @@ The card reads Home Assistant. Refreshing the chart does not request readings fr
 
 Monthly and annual totals cover retrieved dates only. Billing readings can have lower precision than daily readings.
 
+## Account and device management
+
+To change your username or password, go to **Settings → Devices & services → Gómez Group Metering**.
+Choose **Reconfigure** in the entry menu and enter the credentials for the same account.
+A different account cancels the change. Use **Add hub** for a separate account.
+
+Each refresh discovers meters in selected supplies. Leave the filter empty to include new supplies.
+If the portal provides a meter serial number, GMG stores it locally and shows it on the device page. Hide it in screenshots.
+The account and billing devices are services. Update times, meter count and status indicators appear under **Diagnostic**.
+New installations disable **Reading type** and **Hourly readings supported** by default.
+To enable them, open **Settings → Devices & services → Entities** and filter by integration and disabled status.
+
+After a meter replacement, wait for a successful refresh or press **Refresh data**.
+Confirm the new meter is present and review Energy sources before deleting the retired meter from its device page.
+Manual removal requires a successful live inventory since the last reload. An outage, an empty inventory or filtering out
+a supply still present in the portal prevents removal. GMG retains external statistics and makes no changes at the provider.
+
+## Automation example
+
+To detect a reading older than four days, create an empty automation, open **Edit in YAML**
+and replace the example entity ID with your meter’s **Reading age** sensor.
+This uses local data and updates the same notification each day the delay persists.
+
+```yaml
+alias: Check for overdue meter readings
+triggers:
+  - trigger: time
+    at: "09:00:00"
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.my_meter_reading_age
+    above: 4
+actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: gmg_delay
+      title: Water reading overdue
+      message: Check the last successful sync and the meter reading date in GMG.
+```
+
+## Compatibility and limitations
+
+- Daily cold water readings in m³ have been tested. Hot water, heating and hourly data depend on portal support and still need real-world validation.
+- An owner account is required. Administrator accounts and meters absent from the portal are unsupported. GMG has no local radio or LAN connection.
+- The portal may give only a date and publish readings late. After a gap, the difference between readings can span several days.
+- Costs use a unit price and a monthly fee per effective date. Volume tiers and automatic tariff downloads are unsupported.
+
 ## Troubleshooting and privacy
 
 | Symptom | What to check |
 | --- | --- |
+| Repairs warning | Enable Recorder and restart or turn off external statistics in Synchronization. |
 | Password expired | Renew it in the portal and reauthenticate the same account in Home Assistant. |
 | Stale values | Compare the last successful synchronization and the last reading date. Publication can lag behind. |
 | HTTP 429 or busy button | Wait for the current download or provider cooldown. Avoid repeated attempts. |
@@ -321,7 +369,7 @@ Diagnostics contain counts and status flags. Never post credentials, bills, addr
 
 ## Quality tracking
 
-The [Bronze and Silver self-assessment](quality_scale.yaml) follows the [Home Assistant rules](https://contributors.home-assistant.io/core/quality-scale/rules/).
+The [Bronze, Silver and Gold self-assessment](quality_scale.yaml) follows the [Home Assistant rules](https://contributors.home-assistant.io/core/quality-scale/rules/).
 Tests require more than 95% line and branch coverage per module and 100% coverage of the configuration flow.
 GMG is a custom Marketplace integration without an official tier. Brand artwork ships in the local `brand/` folder.
 Publication in the Core brands repository is still pending.

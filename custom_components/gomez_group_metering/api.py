@@ -188,6 +188,9 @@ class Client:
                             day(row.get("lastReadingDate")),
                             number(row.get("lastReadingValue")),
                             day(supply.get("readingPlannedDate")),
+                            row["serialNumber"]
+                            if isinstance(row.get("serialNumber"), str)
+                            else None,
                         )
                     )
         self._meters = set(found)

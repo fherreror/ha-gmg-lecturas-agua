@@ -39,6 +39,18 @@
           "days": "Incluye hoy. Afecta a la primera descarga y al botón de histórico. La actualización diaria suele revisar 14 días.",
           "since": "Tiene prioridad sobre el número de días. Al ampliar el intervalo, guarda y pulsa Sincronizar histórico."
         }
+      },
+      "reconfigure": {
+        "title": "Actualizar credenciales de la oficina virtual",
+        "data": {
+          "username": "Usuario",
+          "password": "Contraseña"
+        },
+        "data_description": {
+          "username": "Usa el usuario de la oficina de abonados, no el del portal de administradores.",
+          "password": "Introduce la contraseña de esa cuenta. Si ha caducado, renuévala primero en el portal."
+        },
+        "description": "Accede con la misma cuenta para conservar las entidades, el histórico y las tarifas."
       }
     },
     "error": {
@@ -51,7 +63,8 @@
     "abort": {
       "already_configured": "Cuenta ya configurada.",
       "reauth_successful": "Autenticación actualizada.",
-      "wrong_account": "Utiliza la cuenta original."
+      "wrong_account": "Utiliza la cuenta original.",
+      "reconfigure_successful": "Credenciales actualizadas."
     }
   },
   "options": {
@@ -168,7 +181,9 @@
   },
   "entity": {
     "sensor": {
-      "hourly_usage": {"name": "Último consumo horario"},
+      "hourly_usage": {
+        "name": "Último consumo horario"
+      },
       "last_sync": {
         "name": "Última actualización correcta"
       },
@@ -254,6 +269,41 @@
       "history": {
         "name": "Sincronizar histórico"
       }
+    }
+  },
+  "exceptions": {
+    "limited": {
+      "message": "El portal ha limitado las consultas. Espera antes de volver a intentarlo."
+    },
+    "auth": {
+      "message": "Vuelve a iniciar sesión con tu cuenta de abonado."
+    },
+    "offline": {
+      "message": "La oficina de abonados no está disponible temporalmente."
+    },
+    "invalid": {
+      "message": "La oficina devolvió datos incompletos o inesperados."
+    },
+    "account": {
+      "message": "Usa la cuenta de abonado original."
+    },
+    "busy": {
+      "message": "Hay una sincronización en curso o una espera activa. Deja al menos cinco minutos entre actualizaciones."
+    },
+    "sync_failed": {
+      "message": "Ha fallado la sincronización. Comprueba la conexión y el estado de la cuenta antes de reintentar."
+    },
+    "recorder": {
+      "message": "Recorder no está disponible. Actívalo antes de importar estadísticas."
+    },
+    "verify": {
+      "message": "Recorder no ha podido verificar la importación. Comprueba las estadísticas guardadas."
+    }
+  },
+  "issues": {
+    "missing_recorder": {
+      "title": "GMG necesita Recorder para importar estadísticas",
+      "description": "Activa Recorder y reinicia Home Assistant. Si solo necesitas los sensores, desactiva la importación de estadísticas externas en la configuración de sincronización de GMG."
     }
   }
 }

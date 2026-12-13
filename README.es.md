@@ -4,7 +4,7 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-0.1.0-beta.5 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
+0.1.0-beta.6 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
 
 El mínimo incluye la [actualización de seguridad de Core](SECURITY.md#core-2026122-and-json-compatibility). Comprueba la versión antes de instalar manualmente.
 
@@ -33,7 +33,7 @@ Quedan por validar en instalaciones reales la calefacción, otros suministros y 
 
 1. En HACS / Marketplace abre el menú de repositorios personalizados.
 2. Añade `https://github.com/fherreror/ha-gmg-lecturas-agua` como **Integración**.
-3. Selecciona la versión `0.1.0-beta.5`, descárgala y reinicia Home Assistant.
+3. Selecciona la versión `0.1.0-beta.6`, descárgala y reinicia Home Assistant.
 4. Abre **Ajustes → Dispositivos y servicios → Añadir integración** y busca **Gómez Group Metering**.
 
 Si la versión no aparece, abre la ficha del repositorio en Marketplace y busca las versiones preliminares en el selector de descarga.
@@ -299,10 +299,58 @@ La tarjeta lee Home Assistant. Refrescar la gráfica no solicita nuevas lecturas
 
 Los totales mensuales y anuales cubren los datos recuperados. La lectura de facturación puede tener menos decimales que la telelectura.
 
+## Gestión de cuenta y dispositivos
+
+Para cambiar el usuario o la contraseña, abre **Ajustes → Dispositivos y servicios → Gómez Group Metering**.
+En el menú de tres puntos de la entrada elige **Reconfigurar**. Introduce las credenciales de la misma cuenta.
+Si el portal devuelve otra cuenta, se cancela el cambio. Para añadir otra vivienda de una cuenta diferente usa **Añadir hub**.
+
+Cada actualización descubre los contadores de los suministros seleccionados. Si dejas la selección vacía, incluye los nuevos suministros.
+Cuando el portal facilita el número de serie, se guarda localmente y aparece en la ficha del contador. Ocúltalo antes de compartir capturas.
+La cuenta y la facturación se registran como servicios. La fecha de actualización, el recuento y los indicadores de estado se agrupan en **Diagnóstico**.
+En instalaciones nuevas, **Tipo de lectura** y **Lecturas horarias disponibles** están desactivados de forma predeterminada.
+Puedes habilitarlos desde **Ajustes → Dispositivos y servicios → Entidades**, filtrando por integración y estado desactivado.
+
+Si se sustituye el contador, espera una actualización correcta o pulsa **Actualizar datos**.
+Comprueba que el nuevo aparece y revisa las fuentes del panel de Energía antes de eliminar el antiguo desde su ficha.
+La eliminación es manual y requiere una consulta correcta desde la última recarga. Una caída, una lista vacía o excluir un suministro
+que sigue en el portal impiden eliminarlo. La integración conserva el histórico externo y no envía bajas al proveedor.
+
+## Ejemplo de automatización
+
+Para saber si el proveedor lleva más de cuatro días sin publicar una lectura, crea una automatización vacía,
+abre **Editar en YAML** y sustituye el identificador de ejemplo por el de **Antigüedad de lectura** de tu contador.
+La comprobación usa datos locales. Cada día de retraso actualiza la misma notificación.
+
+```yaml
+alias: Revisar retraso de telelectura
+triggers:
+  - trigger: time
+    at: "09:00:00"
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.mi_contador_antiguedad_de_lectura
+    above: 4
+actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: gmg_retraso
+      title: Lectura de agua pendiente
+      message: Comprueba la última sincronización y la fecha de lectura en GMG.
+```
+
+## Compatibilidad y límites
+
+- Se ha probado agua fría con telelectura diaria en m³. El agua caliente, la calefacción y la lectura horaria dependen de la respuesta del portal y siguen pendientes de validación real.
+- Se necesita una cuenta de abonado. Quedan fuera las cuentas de administrador y los contadores que el portal no publica. GMG carece de conexión directa por radio o red local.
+- El portal puede devolver una fecha sin hora y publicar con retraso. Si hay un hueco, el consumo entre dos lecturas válidas puede abarcar varios días.
+- Los costes usan un precio por m³ y una cuota mensual para cada fecha de vigencia. No se aplican tramos por volumen ni se descargan tarifas oficiales.
+
 ## Resolución de problemas y privacidad
 
 | Síntoma | Qué comprobar |
 | --- | --- |
+| Aviso en Reparaciones | Si activaste estadísticas sin Recorder, activa Recorder y reinicia o desactiva la importación en Sincronización. |
 | Contraseña caducada | Renuévala en el portal y completa la reautenticación de la misma cuenta en Home Assistant. |
 | Datos antiguos | Compara la última actualización correcta y la fecha de lectura. El proveedor puede publicar con retraso. |
 | Error 429 o botón bloqueado | Espera a que termine la descarga o el periodo indicado por el proveedor. Evita pulsaciones repetidas. |
@@ -323,7 +371,7 @@ Los diagnósticos incluyen recuentos y estados. No publiques credenciales, factu
 
 ## Seguimiento de calidad
 
-La [autoevaluación de Bronce y Plata](quality_scale.yaml) usa las [reglas de Home Assistant](https://contributors.home-assistant.io/core/quality-scale/rules/).
+La [autoevaluación de Bronce, Plata y Oro](quality_scale.yaml) usa las [reglas de Home Assistant](https://contributors.home-assistant.io/core/quality-scale/rules/).
 Las pruebas exigen más del 95 % tanto de líneas como de ramas por módulo y el 100 % del flujo de configuración.
 GMG es una integración personalizada de Marketplace sin nivel oficial. Los gráficos de marca se distribuyen en la carpeta local
 `brand/`. La regla de publicación en el repositorio de marcas de Core sigue pendiente.

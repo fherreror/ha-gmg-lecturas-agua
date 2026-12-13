@@ -45,3 +45,30 @@ rules:
   parallel-updates: done  # Shared read coordinator and serialized buttons.
   reauthentication-flow: done  # Validates account identity before reloading.
   test-coverage: done  # CI checks statements and branches for each module.
+
+  # Gold
+  devices: done  # Service hierarchy, portal link and meter serial when provided.
+  diagnostics: done  # Allowlist excludes credentials, serials, addresses and usage.
+  discovery:
+    status: exempt
+    comment: A private portal account cannot be discovered before login.
+  discovery-update-info:
+    status: exempt
+    comment: No local addresses or discovery announcements. The portal uses a fixed HTTPS endpoint.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices: done  # Each refresh reconciles active meters.
+  entity-category: done  # Status and support information is diagnostic.
+  entity-device-class: done
+  entity-disabled-by-default: done  # Reading type and hourly capability.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done  # Original identity required.
+  repair-issues: done  # Statistics enabled without Recorder.
+  stale-devices: done  # Manual retirement after a successful live inventory.

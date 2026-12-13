@@ -1,0 +1,58 @@
+{
+  "entity": {
+    "sensor": {
+      "count": {
+        "default": "mdi:counter"
+      },
+      "kind": {
+        "default": "mdi:information-outline"
+      },
+      "price": {
+        "default": "mdi:currency-eur"
+      },
+      "month": {
+        "default": "mdi:calendar-month"
+      },
+      "year": {
+        "default": "mdi:calendar-range"
+      },
+      "period": {
+        "default": "mdi:calendar-clock"
+      },
+      "age": {
+        "default": "mdi:clock-outline"
+      },
+      "remaining": {
+        "default": "mdi:calendar-end"
+      },
+      "hourly_usage": {
+        "default": "mdi:chart-timeline-variant"
+      },
+      "daily": {
+        "default": "mdi:chart-bar"
+      }
+    },
+    "button": {
+      "history": {
+        "default": "mdi:history"
+      },
+      "update": {
+        "default": "mdi:refresh"
+      }
+    },
+    "binary_sensor": {
+      "success": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "off": "mdi:cloud-alert"
+        }
+      },
+      "hourly": {
+        "default": "mdi:clock-outline"
+      },
+      "estimated": {
+        "default": "mdi:calculator"
+      }
+    }
+  }
+}
