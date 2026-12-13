@@ -28,7 +28,13 @@ def reply(data=None, status=200):
 
 
 def tokens(n):
-    return reply(dict(accessToken=f"a{n}", refreshToken=f"r{n}", expiresIn=18000))
+    return reply(
+        dict(
+            accessToken=f"mock-access-{n}",
+            refreshToken=f"mock-refresh-{n}",
+            expiresIn=18000,
+        )
+    )
 
 
 class TestClient(IsolatedAsyncioTestCase):
@@ -85,9 +91,10 @@ class TestClient(IsolatedAsyncioTestCase):
         ]
         await self.client.discover()
         self.assertEqual(
-            self.request.call_args.kwargs["headers"]["Authorization"], "Bearer a2"
+            self.request.call_args.kwargs["headers"]["Authorization"],
+            "Bearer mock-access-2",
         )
-        self.assertEqual(self.client._tokens.refresh, "r2")
+        self.assertEqual(self.client._tokens.refresh, "mock-refresh-2")
 
     async def test_parallel(self):
         self.request.side_effect = [self.brand, tokens(1), tokens(2)]
@@ -174,7 +181,12 @@ class TestClient(IsolatedAsyncioTestCase):
         )
         assert "example" not in repr(self.client)
         assert "test" not in repr(m)
-        assert "a1" not in repr(self.client._tokens)
+        issued = self.client._tokens
+        assert issued.access == "mock-access-1"
+        assert issued.refresh == "mock-refresh-1"
+        for value in (issued.access, issued.refresh):
+            assert value not in repr(issued)
+            assert value not in repr(self.client)
         with self.assertRaises(ValueError):
             await self.client.hourly(m, D)
 
