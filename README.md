@@ -12,7 +12,7 @@ Unofficial read-only integration for the [owner portal](https://abonados.gomezgr
 Discover supplies across properties, retrieve remote readings and estimate water charges.
 The integration never submits readings or changes provider records. The undocumented portal API can change.
 
-[Installation](#installation) · [Devices](#which-device-to-open) · [Tariffs](#water-tariffs) · [Energy](#statistics-and-energy-dashboard) · [Troubleshooting](#troubleshooting-and-privacy)
+[Installation](#installation) · [Devices](#which-device-to-open) · [Tariffs](#water-tariffs) · [Energy](#statistics-and-energy-dashboard) · [ApexCharts](#apexcharts-card) · [Troubleshooting](#troubleshooting-and-privacy)
 
 ## What you need
 
@@ -200,6 +200,76 @@ A missing reading remains unknown. Equal readings on consecutive days confirm ze
 After a gap the difference appears on the next recorded date and that day's usage sensor stays unknown.
 A falling counter skips the jump. Synchronization recalculates sums from cached history.
 External costs run through the last available reading. The billing period fixed fee accrues locally each day.
+
+## ApexCharts Card
+
+Install [ApexCharts Card](https://github.com/RomRider/apexcharts-card#statistics-without-an-entity)
+**2.4.0 or later** from Marketplace to chart imported usage. This optional card works independently of the Energy dashboard.
+
+1. Enable GMG statistics imports and check that Recorder has data for the desired period.
+2. In **Developer tools → Statistics** search for `gomez_group_metering:water_` and copy the meter's full statistic ID.
+3. Edit your dashboard, select **Add card → Manual** and paste one of the examples.
+4. Replace `gomez_group_metering:water_aaaa1111` with the copied ID, keep the colon and save.
+
+The `entity` field accepts an **external statistic ID** even if it is missing from the entity picker.
+Enter it in YAML with the `statistics` block. The daily usage sensor only has its own history since Home Assistant began recording it.
+
+### Daily usage over the last 30 days
+
+```yaml
+type: custom:apexcharts-card
+header:
+  show: true
+  title: Water · Last 30 days
+graph_span: 30d
+span:
+  end: day
+series:
+  - entity: gomez_group_metering:water_aaaa1111
+    name: Usage
+    type: column
+    unit: m³
+    float_precision: 3
+    statistics:
+      type: change
+      period: day
+      align: middle
+```
+
+Each column shows the volume used that day. `change` gives the difference over each period.
+`state` would show the meter reading and `sum` the running total since the series began.
+Avoid adding another sum with `group_by`. Pending days may be blank and usage during gaps may appear with the next reading.
+
+### Monthly usage over the last 12 months
+
+```yaml
+type: custom:apexcharts-card
+header:
+  show: true
+  title: Water · Last 12 months
+graph_span: 1y
+span:
+  end: month
+series:
+  - entity: gomez_group_metering:water_aaaa1111
+    name: Usage
+    type: column
+    unit: m³
+    float_precision: 3
+    statistics:
+      type: change
+      period: month
+      align: middle
+```
+
+The current month includes only available readings. For monthly cost, duplicate this card,
+copy the supply's full `gomez_group_metering:cost_…` ID, update the title and name, set `unit: EUR`
+and `float_precision: 2`. The supply and meter suffixes can differ. Keep `type: change` under `statistics`.
+
+**If you see “Entity not available”**, check the card version, refresh your browser after upgrading,
+check the exact ID under Statistics and ensure `statistics` is nested inside the series.
+If the chart is empty, check the date range with the Recorder query above.
+The card reads Home Assistant. Refreshing the chart does not request readings from the provider.
 
 ## Available entities
 
