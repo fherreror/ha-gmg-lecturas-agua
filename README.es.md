@@ -12,7 +12,7 @@ Integración no oficial de solo lectura para la [oficina de abonados](https://ab
 Descubre los suministros de tus viviendas, recupera telelecturas y calcula costes de agua.
 No envía lecturas ni realiza gestiones administrativas. La API del portal puede cambiar.
 
-[Instalación](#instalación) · [Dispositivos](#qué-dispositivo-abrir) · [Tarifas](#tarifas-de-agua) · [Energía](#estadísticas-y-panel-de-energía) · [Errores](#resolución-de-problemas-y-privacidad)
+[Instalación](#instalación) · [Dispositivos](#qué-dispositivo-abrir) · [Tarifas](#tarifas-de-agua) · [Energía](#estadísticas-y-panel-de-energía) · [ApexCharts](#apexcharts-card) · [Errores](#resolución-de-problemas-y-privacidad)
 
 ## Qué necesitas
 
@@ -201,6 +201,77 @@ Una lectura ausente queda desconocida. Dos lecturas consecutivas iguales confirm
 Tras un hueco, la diferencia se registra al volver a medir y el consumo de ese día queda desconocido.
 Si baja el contador, el salto se omite. La sincronización vuelve a calcular las sumas desde el histórico guardado.
 Los costes externos llegan hasta la última lectura disponible. La cuota fija del periodo se actualiza localmente cada día.
+
+## ApexCharts Card
+
+Para dibujar los consumos importados instala [ApexCharts Card](https://github.com/RomRider/apexcharts-card#statistics-without-an-entity)
+**2.4.0 o posterior** desde Marketplace. Solo hace falta para esta tarjeta. Funciona aunque no hayas configurado el panel de Energía.
+
+1. Activa la importación de estadísticas de GMG y comprueba que Recorder tenga datos para el periodo elegido.
+2. En **Herramientas para desarrolladores → Estadísticas** busca `gomez_group_metering:water_` y copia el identificador completo del contador.
+3. Edita el panel donde quieras la gráfica, pulsa **Añadir tarjeta → Manual** y pega uno de los ejemplos.
+4. Sustituye `gomez_group_metering:water_aaaa1111` por el identificador copiado, conserva los dos puntos y guarda.
+
+Aunque el campo se llame `entity`, aquí admite el identificador de una **estadística externa**.
+Es normal que no aparezca en el selector de entidades. Escríbelo en YAML junto con el bloque `statistics`.
+El sensor de consumo diario solo tiene su propio historial desde que se registró en Home Assistant.
+
+### Consumo diario de los últimos 30 días
+
+```yaml
+type: custom:apexcharts-card
+header:
+  show: true
+  title: Agua · Últimos 30 días
+graph_span: 30d
+span:
+  end: day
+series:
+  - entity: gomez_group_metering:water_aaaa1111
+    name: Consumo
+    type: column
+    unit: m³
+    float_precision: 3
+    statistics:
+      type: change
+      period: day
+      align: middle
+```
+
+Cada barra muestra los m³ consumidos ese día. `change` calcula la variación del periodo.
+`state` mostraría la lectura del contador y `sum` el acumulado desde el inicio de la serie.
+No apliques otra suma con `group_by`. Los días pendientes pueden quedar vacíos y el consumo de un hueco puede aparecer en la lectura siguiente.
+
+### Consumo mensual de los últimos 12 meses
+
+```yaml
+type: custom:apexcharts-card
+header:
+  show: true
+  title: Agua · Últimos 12 meses
+graph_span: 1y
+span:
+  end: month
+series:
+  - entity: gomez_group_metering:water_aaaa1111
+    name: Consumo
+    type: column
+    unit: m³
+    float_precision: 3
+    statistics:
+      type: change
+      period: month
+      align: middle
+```
+
+El mes actual incluye solo las lecturas disponibles. Para ver el coste mensual, duplica esta tarjeta,
+copia el identificador completo `gomez_group_metering:cost_…` del suministro, cambia el título y el nombre, usa `unit: EUR`
+y `float_precision: 2`. El sufijo del suministro puede diferir del del contador. Conserva `type: change` dentro de `statistics`.
+
+**Si aparece «Entity not available»**, revisa la versión de la tarjeta, recarga el navegador tras actualizarla
+y comprueba que el identificador coincida con el de Estadísticas y que `statistics` esté dentro de la serie.
+Si la gráfica está vacía, comprueba el intervalo con la consulta de Recorder de la sección anterior.
+La tarjeta lee Home Assistant. Refrescar la gráfica no solicita nuevas lecturas al proveedor.
 
 ## Entidades disponibles
 
