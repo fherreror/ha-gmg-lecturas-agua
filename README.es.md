@@ -4,7 +4,7 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-0.1.0-beta.4 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
+0.1.0-beta.5 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
 
 El mínimo incluye la [actualización de seguridad de Core](SECURITY.md#core-2026122-and-json-compatibility). Comprueba la versión antes de instalar manualmente.
 
@@ -33,7 +33,7 @@ Quedan por validar en instalaciones reales la calefacción, otros suministros y 
 
 1. En HACS / Marketplace abre el menú de repositorios personalizados.
 2. Añade `https://github.com/fherreror/ha-gmg-lecturas-agua` como **Integración**.
-3. Selecciona la versión `0.1.0-beta.4`, descárgala y reinicia Home Assistant.
+3. Selecciona la versión `0.1.0-beta.5`, descárgala y reinicia Home Assistant.
 4. Abre **Ajustes → Dispositivos y servicios → Añadir integración** y busca **Gómez Group Metering**.
 
 Si la versión no aparece, abre la ficha del repositorio en Marketplace y busca las versiones preliminares en el selector de descarga.
@@ -101,6 +101,17 @@ Si falla la conexión, Home Assistant reintenta la carga. Si las credenciales ha
 Hasta que la cuenta se valide, las entidades pueden estar sin servicio. El histórico de Recorder se conserva.
 Tras la validación se restauran los datos locales y cualquier descarga necesaria se inicia en segundo plano. Si se perdió una actualización programada, la integración intenta recuperarla.
 No hay sondeo cada hora. En contadores compatibles se consulta como máximo el último día anterior a hoy con lectura disponible.
+
+### Si falla la actualización
+
+Si la consulta falla tras el arranque, las entidades del contador y de facturación pasan a **No disponible**.
+La cuenta conserva la fecha de la última actualización correcta y sus botones. El indicador de sincronización se apaga.
+Una vez transcurrida la espera, pulsa **Actualizar datos** o espera a la siguiente consulta diaria si la tienes activada.
+La primera consulta correcta restablece los sensores. Reiniciar con datos en caché conserva el aviso de fallo.
+Si el portal responde pero falta un valor concreto, como el consumo tras un día sin lectura, ese sensor muestra **Desconocido**.
+
+Para ver los avisos de pérdida de conexión y recuperación, activa el nivel `info` del registrador
+`custom_components.gomez_group_metering.coordinator`. Se registra un aviso por transición.
 
 ## Tarifas de agua
 
@@ -312,7 +323,8 @@ Los diagnósticos incluyen recuentos y estados. No publiques credenciales, factu
 
 ## Seguimiento de calidad
 
-La [autoevaluación de Bronce](quality_scale.yaml) usa las [reglas de Home Assistant](https://contributors.home-assistant.io/core/quality-scale/rules/).
+La [autoevaluación de Bronce y Plata](quality_scale.yaml) usa las [reglas de Home Assistant](https://contributors.home-assistant.io/core/quality-scale/rules/).
+Las pruebas exigen más del 95 % tanto de líneas como de ramas por módulo y el 100 % del flujo de configuración.
 GMG es una integración personalizada de Marketplace sin nivel oficial. Los gráficos de marca se distribuyen en la carpeta local
 `brand/`. La regla de publicación en el repositorio de marcas de Core sigue pendiente.
 

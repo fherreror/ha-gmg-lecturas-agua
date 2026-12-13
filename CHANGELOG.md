@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- Mark meter and billing data unavailable after a failed sync while retaining account controls.
+- Log connectivity transitions, preserve the failure flag across restarts and cancel sync jobs on unload.
+- Serialize button actions and report cooldowns separately from operational errors.
+- Document and test the ten Silver rules and enforce coverage for each module.
+
 ## 0.1.0-beta.4
 
 - Validate the account before startup with a bounded wait, backoff and reauthentication.

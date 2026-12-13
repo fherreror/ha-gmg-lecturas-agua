@@ -33,6 +33,7 @@ def tokens(n):
             accessToken=f"mock-access-{n}",
             refreshToken=f"mock-refresh-{n}",
             expiresIn=18000,
+            userId=13,
         )
     )
 
@@ -142,9 +143,10 @@ class TestClient(IsolatedAsyncioTestCase):
                 dict(
                     meterId=2,
                     consumptions=[
+                        dict(consumptionDate="12:00", readingValue=None),
                         dict(
                             consumptionDate="13:00", readingValue=2, consumptionValue=0
-                        )
+                        ),
                     ],
                 )
             ),
@@ -208,3 +210,24 @@ class TestClient(IsolatedAsyncioTestCase):
         with self.assertRaises(ApiError):
             await self.client.discover()
         assert self.request.call_count == 3
+
+    async def test_invalid_inputs(self):
+        from custom_components.gomez_group_metering.api import day
+
+        with self.assertRaises(ApiError):
+            day("invalid")
+        malformed = reply()
+        malformed.__aenter__.return_value.read.return_value = b"{"
+        self.request.side_effect = [TimeoutError(), malformed]
+        with self.assertRaises(TemporaryError):
+            await self.client.discover()
+        with self.assertRaisesRegex(ApiError, "Invalid JSON"):
+            await self.client.discover()
+
+    async def test_login_without_account_id(self):
+        self.request.side_effect = [
+            self.brand,
+            reply(dict(accessToken="demo", refreshToken="demo", expiresIn=600)),
+        ]
+        await self.client._authorize()
+        self.assertIsNone(self.client.account)

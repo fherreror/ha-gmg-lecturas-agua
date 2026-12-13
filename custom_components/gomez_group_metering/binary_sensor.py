@@ -3,6 +3,8 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from .coordinator import GMGConfigEntry
 from .entity import Entity, register
 
+PARALLEL_UPDATES = 0
+
 
 class Flag(Entity, BinarySensorEntity):
     def __init__(self, c, k, label, info, m):

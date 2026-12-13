@@ -17,6 +17,9 @@ def test_bronze_checklist():
     docs-high-level-description docs-installation-instructions docs-removal-instructions
     docs-triggers entity-event-setup entity-unique-id has-entity-name runtime-data
     test-before-configure test-before-setup unique-config-entry
+    action-exceptions config-entry-unloading docs-configuration-parameters
+    docs-installation-parameters entity-unavailable integration-owner log-when-unavailable
+    parallel-updates reauthentication-flow test-coverage
     """.split()
     )
     for name, value in rules.items():

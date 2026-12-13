@@ -7,6 +7,8 @@ from homeassistant.components.sensor import SensorStateClass as SC
 from .coordinator import GMGConfigEntry
 from .entity import Entity, register
 
+PARALLEL_UPDATES = 0
+
 LABELS = {
     "account": ["last_sync", "next_sync", "count"],
     "meter": [
