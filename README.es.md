@@ -4,7 +4,7 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-**0.1.0-beta.1 · Home Assistant Core 2026.11.0 o posterior · Configuración gráfica**
+0.1.0-beta.1 · Home Assistant Core 2026.11.0 o posterior · Configuración gráfica
 
 Integración no oficial de solo lectura para la [oficina de abonados](https://abonados.gomezgroupmetering.com).
 Descubre los suministros de tus viviendas, recupera telelecturas y calcula costes de agua.

@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-**0.1.0-beta.1 · Home Assistant Core 2026.11.0 or later · UI setup**
+0.1.0-beta.1 · Home Assistant Core 2026.11.0 or later · UI setup
 
 Unofficial read-only integration for the [owner portal](https://abonados.gomezgroupmetering.com).
 Discover supplies across properties, retrieve remote readings and estimate water charges.
