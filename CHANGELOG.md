@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.6
+
+- Reconfigure credentials for the same account and allow manual removal of retired devices.
+- Add service metadata, optional serial numbers, diagnostic categories, icons and translated exceptions.
+- Warn in Repairs if statistics require an unavailable Recorder.
+- Document Gold self-assessment, limitations and a local automation in both languages.
+
 ## 0.1.0-beta.5
 
 - Mark meter and billing data unavailable after a failed sync while retaining account controls.

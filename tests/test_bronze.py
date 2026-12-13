@@ -20,6 +20,11 @@ def test_bronze_checklist():
     action-exceptions config-entry-unloading docs-configuration-parameters
     docs-installation-parameters entity-unavailable integration-owner log-when-unavailable
     parallel-updates reauthentication-flow test-coverage
+    devices diagnostics discovery discovery-update-info docs-data-update docs-examples
+    docs-known-limitations docs-supported-devices docs-supported-functions
+    docs-troubleshooting docs-use-cases dynamic-devices entity-category entity-device-class
+    entity-disabled-by-default entity-translations exception-translations icon-translations
+    reconfiguration-flow repair-issues stale-devices
     """.split()
     )
     for name, value in rules.items():

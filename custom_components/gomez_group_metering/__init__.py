@@ -2,6 +2,7 @@
 
 from homeassistant.const import Platform
 
+from .billing import DOMAIN
 from .coordinator import Coordinator, GMGConfigEntry
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
@@ -23,6 +24,17 @@ async def async_remove_entry(hass, entry: GMGConfigEntry):
     """Forget cached readings when removing the account. Preserve Recorder data."""
     from homeassistant.helpers.storage import Store
 
-    from .billing import DOMAIN
-
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True).async_remove()
+
+
+async def async_remove_config_entry_device(hass, entry: GMGConfigEntry, device_entry):
+    """Allow manual removal only after a successful live inventory."""
+    c = getattr(entry, "runtime_data", None)
+    if not c or not c.last_update_success or not c.present or c.lock.locked():
+        return False
+    return any(
+        domain == DOMAIN
+        and identifier != entry.unique_id
+        and identifier not in c.present
+        for domain, identifier in device_entry.identifiers
+    )

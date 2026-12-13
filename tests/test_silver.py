@@ -48,8 +48,9 @@ async def test_outage_and_recovery(home, caplog):
     with patch.object(client, "discover", side_effect=TemporaryError("private-detail")):
         for _ in range(2):
             c.state["next_allowed"] = 0
-            with pytest.raises(HomeAssistantError, match="Synchronization failed"):
+            with pytest.raises(HomeAssistantError) as exc:
                 await press(hass, entry)
+            assert exc.value.translation_key == "sync_failed"
             assert hass.states.get(reading).state == "unavailable"
             assert hass.states.get(flag).state == "off"
             assert (await c.store.async_load())["sync_failed"]
@@ -181,9 +182,10 @@ async def test_storage_errors(home):
     c.state["next_allowed"] = 0
     with (
         patch.object(c.store, "async_save", side_effect=OSError("private-detail")),
-        pytest.raises(HomeAssistantError, match="Synchronization failed"),
+        pytest.raises(HomeAssistantError) as exc,
     ):
         await press(hass, entry)
+    assert exc.value.translation_key == "sync_failed"
 
 
 async def test_history_status_and_cached_repricing(home):
@@ -197,8 +199,9 @@ async def test_history_status_and_cached_repricing(home):
     hass.config_entries.async_update_entry(
         entry, options={**entry.options, "statistics": True, "rates": rates}
     )
-    with pytest.raises(HomeAssistantError, match="Recorder unavailable"):
+    with pytest.raises(HomeAssistantError) as exc:
         await c.check_history()
+    assert exc.value.translation_key == "recorder"
     hass.config.components.add("logbook")
     hass.config.components.add("recorder")
     with (
@@ -218,8 +221,9 @@ async def test_history_status_and_cached_repricing(home):
         assert c.state["rates"] == rates
         verify.side_effect = ValueError("private-detail")
         c.state["next_allowed"] = 0
-        with pytest.raises(HomeAssistantError, match="verification failed"):
+        with pytest.raises(HomeAssistantError) as exc:
             await press(hass, entry, "history")
+        assert exc.value.translation_key == "verify"
         assert "History import failed" in log.call_args.args[2]
         assert "private-detail" not in str(log.call_args)
         hass.config_entries.async_update_entry(

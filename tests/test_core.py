@@ -76,7 +76,7 @@ async def test_setup(tmp_path):
         await hass.async_block_till_done()
         assert entry.state == config_entries.ConfigEntryState.LOADED
         assert entry.runtime_data.data
-        assert len(hass.states.async_all("sensor")) >= 20
+        assert len(hass.states.async_all("sensor")) == 21
         assert len(hass.states.async_all("button")) == 2
         c = entry.runtime_data
         from custom_components.gomez_group_metering.diagnostics import (

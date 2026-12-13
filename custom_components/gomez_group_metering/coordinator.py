@@ -7,14 +7,17 @@ from email.utils import parsedate_to_datetime
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import callback
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
     HomeAssistantError,
     ServiceValidationError,
 )
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
@@ -87,30 +90,43 @@ class Coordinator(DataUpdateCoordinator):
         self.lock = asyncio.Lock()
         self.full = False
         self.values: dict[str, dict[str, Any]] = {}
+        self.present: set[str] = set()
         self.devices: dict[str, str] = {}
 
     async def check_account(self):
         """Check authentication before scheduling work, reusing valid tokens."""
         now = dt_util.now().timestamp()
         if self.state.get("limited_until", 0) > now:
-            raise ConfigEntryNotReady("Waiting for the provider rate limit")
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN, translation_key="limited"
+            )
         try:
             async with asyncio.timeout(8):
                 await self.client._authorize()
         except AuthError as err:
-            raise ConfigEntryAuthFailed("Authentication required") from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="auth"
+            ) from err
         except RateLimited as err:
             self.state["limited_until"] = dt_util.now().timestamp() + retry_seconds(
                 err.retry_after
             )
             await self.store.async_save(self.state)
-            raise ConfigEntryNotReady("Provider rate limited") from err
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN, translation_key="limited"
+            ) from err
         except (ApiError, TimeoutError) as err:
-            raise ConfigEntryNotReady("Provider temporarily unavailable") from err
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN, translation_key="offline"
+            ) from err
         if self.client.account is None:
-            raise ConfigEntryNotReady("Missing provider account")
+            raise ConfigEntryNotReady(
+                translation_domain=DOMAIN, translation_key="invalid"
+            )
         if key(self.client.account) != self.entry.unique_id:
-            raise ConfigEntryAuthFailed("Account mismatch")
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="account"
+            )
 
     async def start(self):
         self.state = await self.store.async_load() or {}
@@ -134,6 +150,7 @@ class Coordinator(DataUpdateCoordinator):
                 self.hass, self.midnight, hour=0, minute=0, second=1
             )
         )
+        self.entry.async_on_unload(async_at_started(self.hass, self.check_recorder))
         last = self.state.get("last", 0)
         if (
             not last
@@ -152,6 +169,26 @@ class Coordinator(DataUpdateCoordinator):
         ):
             self.publish()
             await self.store.async_save(self.state)
+
+    @callback
+    def check_recorder(self, hass):
+        """Check only after startup, when Recorder has had time to load."""
+        issue = f"recorder_{self.entry.entry_id}"
+        if (
+            self.entry.options.get("statistics")
+            and "recorder" not in hass.config.components
+        ):
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                issue,
+                config_entry_id=self.entry.entry_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="missing_recorder",
+            )
+        else:
+            ir.async_delete_issue(hass, DOMAIN, issue)
 
     async def midnight(self, now):
         self.derive()
@@ -187,7 +224,7 @@ class Coordinator(DataUpdateCoordinator):
                 )
             if manual:
                 raise ServiceValidationError(
-                    "Synchronization already running or cooling down"
+                    translation_domain=DOMAIN, translation_key="busy"
                 )
             return
         async with self.lock:
@@ -203,7 +240,9 @@ class Coordinator(DataUpdateCoordinator):
                 self.state["sync_failed"] = not self.last_update_success
                 await self.store.async_save(self.state)
                 if manual and not self.last_update_success:
-                    raise HomeAssistantError("Synchronization failed")
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN, translation_key="sync_failed"
+                    )
                 if full:
                     await self.check_history()
             except asyncio.CancelledError:
@@ -223,7 +262,9 @@ class Coordinator(DataUpdateCoordinator):
                         logging.ERROR,
                     )
                 if manual and not isinstance(err, HomeAssistantError):
-                    raise HomeAssistantError("Synchronization failed") from None
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN, translation_key="sync_failed"
+                    ) from None
                 raise
             finally:
                 self.full = False
@@ -237,7 +278,9 @@ class Coordinator(DataUpdateCoordinator):
             )
             return
         if "recorder" not in self.hass.config.components:
-            raise HomeAssistantError("Recorder unavailable")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="recorder"
+            )
         if not self.batches:
             self.history_log(
                 "Sin lecturas válidas de agua para importar.",
@@ -250,7 +293,9 @@ class Coordinator(DataUpdateCoordinator):
         try:
             count, start, end = await verify(self.hass, self.batches)
         except Exception as err:
-            raise HomeAssistantError("Recorder verification failed") from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="verify"
+            ) from err
         n = len(self.batches)
         self.history_log(
             f"Importación correcta. {count} registros verificados en {n} series ({start} – {end}).",
@@ -289,17 +334,25 @@ class Coordinator(DataUpdateCoordinator):
         try:
             fresh = await self.download()
         except AuthError as err:
-            raise ConfigEntryAuthFailed("Authentication required") from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="auth"
+            ) from err
         except RateLimited as err:
             self.state["next_allowed"] = dt_util.now().timestamp() + retry_seconds(
                 err.retry_after
             )
             self.state["limited_until"] = self.state["next_allowed"]
-            raise UpdateFailedUnreachable("Rate limited") from err
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN, translation_key="limited"
+            ) from err
         except (TemporaryError, TimeoutError) as err:
-            raise UpdateFailedUnreachable("Provider unavailable") from err
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN, translation_key="offline"
+            ) from err
         except ApiError as err:
-            raise UpdateFailed("Provider unavailable or invalid response") from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="invalid"
+            ) from err
         self.state.update(
             groups=self.entry.options.get("groups", []),
             meters=fresh,
@@ -373,6 +426,7 @@ class Coordinator(DataUpdateCoordinator):
             )
             fresh[k] = dict(
                 group=group,
+                serial=m.serial,
                 name=m.name,
                 water=water,
                 unit="m³" if water else unit,
@@ -387,6 +441,8 @@ class Coordinator(DataUpdateCoordinator):
             )
         if not fresh:
             raise ApiError()
+        # Include filtered supplies. An incomplete download never authorizes removal.
+        self.present = {item for meter in meters for item in identity(account, meter)}
         self.state["inactive"] = {k: v for k, v in old.items() if k not in fresh}
         return fresh
 

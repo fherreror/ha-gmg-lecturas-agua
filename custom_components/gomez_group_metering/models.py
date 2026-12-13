@@ -23,6 +23,7 @@ class Meter:
     billing_date: date | None
     billing_value: Decimal | None
     planned: date | None
+    serial: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)

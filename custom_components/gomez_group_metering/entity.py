@@ -1,3 +1,4 @@
+from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -17,6 +18,19 @@ class Entity(CoordinatorEntity):
         self._attr_unique_id = f"{k}_{label}"
         self._attr_device_info = info
         self._attr_translation_key = label
+        if label in {
+            "count",
+            "last_sync",
+            "next_sync",
+            "success",
+            "kind",
+            "hourly",
+            "estimated",
+            "age",
+        }:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        if label in {"hourly", "kind"}:
+            self._attr_entity_registry_enabled_default = False
 
     @property
     def value(self):
@@ -33,25 +47,45 @@ class Entity(CoordinatorEntity):
 def register(hass, entry: GMGConfigEntry, add, cls, labels):
     c = entry.runtime_data
     registry = dr.async_get(hass)
-    known: dict[str, str] = {}
+    known: dict[str, tuple] = {}
+
+    @callback
+    def removed(event):
+        # The registry can reuse a deleted ID when a meter returns.
+        for key, (_, _, device_id) in list(known.items()):
+            if device_id == event.data["device_id"]:
+                del known[key]
+                c.devices.pop(key, None)
+
+    entry.async_on_unload(
+        hass.bus.async_listen(
+            dr.EVENT_DEVICE_REGISTRY_UPDATED,
+            removed,
+            event_filter=callback(lambda data: data["action"] == "remove"),
+        )
+    )
 
     @callback
     def update():
         entities = []
 
         def device(k, title, level, parent=None, m=None):
+            serial = m.get("serial") if level == "meter" else None
             info = dr.DeviceInfo(
+                entry_type=None if level == "meter" else dr.DeviceEntryType.SERVICE,
+                configuration_url="https://abonados.gomezgroupmetering.com",
+                serial_number=serial,
                 identifiers={(DOMAIN, k)},
                 manufacturer="Gómez Group Metering",
                 name=title,
                 via_device_id=parent,
             )
-            if known.get(k) != title:
-                new = k not in known
-                known[k] = title
+            new = k not in known
+            if new or known[k][:2] != (title, serial):
                 c.devices[k] = registry.async_get_or_create_from_info(
                     config_entry_id=entry.entry_id, device_info=info
                 ).id
+                known[k] = (title, serial, c.devices[k])
                 if not new:
                     return c.devices[k]
                 entities.extend(
