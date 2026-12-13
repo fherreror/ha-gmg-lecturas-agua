@@ -1,0 +1,170 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Oficina de abonados",
+        "data": {
+          "username": "Usuario",
+          "password": "Contraseña"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Oficina de abonados",
+        "data": {
+          "username": "Usuario",
+          "password": "Contraseña"
+        }
+      },
+      "settings": {
+        "title": "Sincronización",
+        "data": {
+          "automatic": "Actualización diaria",
+          "clock": "Hora local de actualización",
+          "statistics": "Importar estadísticas externas de agua y coste",
+          "days": "Días de histórico inicial (1–1827)",
+          "since": "Fecha inicial opcional que sustituye al número de días"
+        }
+      }
+    },
+    "error": {
+      "expired": "Renueva la contraseña en el portal.",
+      "invalid_auth": "Credenciales incorrectas.",
+      "limited": "Límite de peticiones alcanzado. Inténtalo más tarde.",
+      "cannot_connect": "No se pudo conectar al portal.",
+      "invalid_date": "Selecciona una fecha de los últimos cinco años."
+    },
+    "abort": {
+      "already_configured": "Cuenta ya configurada.",
+      "reauth_successful": "Autenticación actualizada.",
+      "wrong_account": "Utiliza la cuenta original."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "settings": "Sincronización",
+          "tariff": "Añadir o sustituir una tarifa"
+        }
+      },
+      "settings": {
+        "title": "Sincronización",
+        "data": {
+          "automatic": "Actualización diaria",
+          "clock": "Hora local de actualización",
+          "statistics": "Importar estadísticas externas de agua y coste",
+          "days": "Días de histórico inicial (1–1827)",
+          "since": "Fecha inicial opcional que sustituye al número de días",
+          "groups": "Suministros (vacío incluye todos)"
+        }
+      },
+      "tariff": {
+        "title": "Añadir o sustituir una tarifa",
+        "data": {
+          "group": "Suministro de agua",
+          "effective": "Vigente desde",
+          "price": "Precio por m³ con impuestos (EUR)",
+          "fixed": "Cuota fija mensual con impuestos (EUR)"
+        },
+        "description": "Tarifas guardadas\n\n{history}"
+      }
+    },
+    "error": {
+      "invalid_date": "Selecciona una fecha de los últimos cinco años.",
+      "invalid_rate": "Tarifa no válida."
+    },
+    "abort": {
+      "no_water": "No hay suministros de agua disponibles."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "hourly_usage": {"name": "Último consumo horario"},
+      "last_sync": {
+        "name": "Última actualización correcta"
+      },
+      "next_sync": {
+        "name": "Próxima actualización"
+      },
+      "count": {
+        "name": "Contadores"
+      },
+      "reading": {
+        "name": "Lectura acumulada"
+      },
+      "daily": {
+        "name": "Último consumo diario"
+      },
+      "month": {
+        "name": "Consumo registrado este mes"
+      },
+      "year": {
+        "name": "Consumo registrado este año"
+      },
+      "reading_date": {
+        "name": "Fecha de última lectura"
+      },
+      "age": {
+        "name": "Antigüedad de lectura"
+      },
+      "kind": {
+        "name": "Tipo de lectura"
+      },
+      "billing_value": {
+        "name": "Lectura de facturación"
+      },
+      "billing_date": {
+        "name": "Fecha de lectura de facturación"
+      },
+      "price": {
+        "name": "Precio unitario"
+      },
+      "fixed": {
+        "name": "Cuota mensual"
+      },
+      "period": {
+        "name": "Consumo del periodo"
+      },
+      "variable": {
+        "name": "Coste variable"
+      },
+      "accrued": {
+        "name": "Cuota fija devengada"
+      },
+      "bill": {
+        "name": "Coste acumulado del periodo"
+      },
+      "forecast": {
+        "name": "Previsión próxima factura"
+      },
+      "remaining": {
+        "name": "Días restantes"
+      },
+      "start": {
+        "name": "Inicio del periodo"
+      },
+      "planned": {
+        "name": "Próxima lectura prevista"
+      }
+    },
+    "binary_sensor": {
+      "success": {
+        "name": "Última sincronización correcta"
+      },
+      "estimated": {
+        "name": "Lectura estimada"
+      },
+      "hourly": {
+        "name": "Lecturas horarias disponibles"
+      }
+    },
+    "button": {
+      "update": {
+        "name": "Actualizar datos"
+      },
+      "history": {
+        "name": "Sincronizar histórico"
+      }
+    }
+  }
+}

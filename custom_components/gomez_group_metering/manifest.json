@@ -1,0 +1,13 @@
+{
+  "domain": "gomez_group_metering",
+  "name": "Gómez Group Metering",
+  "after_dependencies": ["recorder"],
+  "codeowners": ["@fherreror"],
+  "config_flow": true,
+  "documentation": "https://github.com/fherreror/ha-gmg-lecturas-agua",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/fherreror/ha-gmg-lecturas-agua/issues",
+  "requirements": [],
+  "version": "0.1.0-beta.1"
+}

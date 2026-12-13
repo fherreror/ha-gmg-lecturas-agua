@@ -1,0 +1,70 @@
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .billing import DOMAIN
+
+
+class Entity(CoordinatorEntity):
+    _attr_has_entity_name = True
+
+    def __init__(self, c, k, label, info):
+        super().__init__(c)
+        self.k = k
+        self.label = label
+        self._attr_unique_id = f"{k}_{label}"
+        self._attr_device_info = info
+        self._attr_translation_key = label
+
+    @property
+    def value(self):
+        return self.coordinator.values.get(self.k, {}).get(self.label)
+
+    @property
+    def available(self):
+        return self.k in self.coordinator.values
+
+
+def register(hass, entry, add, cls, labels):
+    c = entry.runtime_data
+    registry = dr.async_get(hass)
+    known = set()
+
+    @callback
+    def update():
+        entities = []
+
+        def device(k, title, level, parent=None, m=None):
+            info = dr.DeviceInfo(
+                identifiers={(DOMAIN, k)},
+                manufacturer="Gómez Group Metering",
+                name=title,
+                via_device_id=parent,
+            )
+            if k not in known:
+                known.add(k)
+                c.devices[k] = registry.async_get_or_create_from_info(
+                    config_entry_id=entry.entry_id, device_info=info
+                ).id
+                entities.extend(
+                    cls(c, k, label, info, m)
+                    for label in labels.get(level, ())
+                    if label != "hourly_usage" or m["hourly"]
+                )
+            return c.devices[k]
+
+        account = device(entry.unique_id, entry.title, "account")
+        for k, m in c.data.items():
+            group = device(
+                m["group"],
+                m["name"] + " · " + m["group"][:6],
+                "water" if m["water"] else "supply",
+                account,
+                m,
+            )
+            device(k, m["name"] + " · " + k[:6], "meter", group, m)
+        if entities:
+            add(entities)
+
+    entry.async_on_unload(c.async_add_listener(update))
+    update()

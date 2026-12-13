@@ -1,0 +1,170 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Owner portal",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Owner portal",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "settings": {
+        "title": "Synchronization",
+        "data": {
+          "automatic": "Daily update",
+          "clock": "Local update time",
+          "statistics": "Import external water and cost statistics",
+          "days": "Initial history in days (1–1827)",
+          "since": "Optional start date overriding days"
+        }
+      }
+    },
+    "error": {
+      "expired": "Renew your password on the portal.",
+      "invalid_auth": "Invalid credentials.",
+      "limited": "Request limit reached. Try later.",
+      "cannot_connect": "Could not connect to the portal.",
+      "invalid_date": "Choose a date in the past five years."
+    },
+    "abort": {
+      "already_configured": "Account already configured.",
+      "reauth_successful": "Authentication updated.",
+      "wrong_account": "Use the original account."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "settings": "Synchronization",
+          "tariff": "Add or replace a tariff"
+        }
+      },
+      "settings": {
+        "title": "Synchronization",
+        "data": {
+          "automatic": "Daily update",
+          "clock": "Local update time",
+          "statistics": "Import external water and cost statistics",
+          "days": "Initial history in days (1–1827)",
+          "since": "Optional start date overriding days",
+          "groups": "Supplies (empty selects all)"
+        }
+      },
+      "tariff": {
+        "title": "Add or replace a tariff",
+        "data": {
+          "group": "Water supply",
+          "effective": "Effective from",
+          "price": "Price per m³ including taxes (EUR)",
+          "fixed": "Monthly fixed charge including taxes (EUR)"
+        },
+        "description": "Saved rates\n\n{history}"
+      }
+    },
+    "error": {
+      "invalid_date": "Choose a date in the past five years.",
+      "invalid_rate": "Invalid rate."
+    },
+    "abort": {
+      "no_water": "No water supply available."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "hourly_usage": {"name": "Latest hourly usage"},
+      "last_sync": {
+        "name": "Last successful update"
+      },
+      "next_sync": {
+        "name": "Next update"
+      },
+      "count": {
+        "name": "Meters"
+      },
+      "reading": {
+        "name": "Meter reading"
+      },
+      "daily": {
+        "name": "Last daily usage"
+      },
+      "month": {
+        "name": "Recorded usage this month"
+      },
+      "year": {
+        "name": "Recorded usage this year"
+      },
+      "reading_date": {
+        "name": "Last reading date"
+      },
+      "age": {
+        "name": "Reading age"
+      },
+      "kind": {
+        "name": "Reading type"
+      },
+      "billing_value": {
+        "name": "Billed reading"
+      },
+      "billing_date": {
+        "name": "Billing date"
+      },
+      "price": {
+        "name": "Unit price"
+      },
+      "fixed": {
+        "name": "Monthly fee"
+      },
+      "period": {
+        "name": "Period usage"
+      },
+      "variable": {
+        "name": "Variable charge"
+      },
+      "accrued": {
+        "name": "Accrued fixed charge"
+      },
+      "bill": {
+        "name": "Accrued cost"
+      },
+      "forecast": {
+        "name": "Estimated next bill"
+      },
+      "remaining": {
+        "name": "Days remaining"
+      },
+      "start": {
+        "name": "Period start"
+      },
+      "planned": {
+        "name": "Next planned reading"
+      }
+    },
+    "binary_sensor": {
+      "success": {
+        "name": "Last update successful"
+      },
+      "estimated": {
+        "name": "Estimated reading"
+      },
+      "hourly": {
+        "name": "Hourly readings supported"
+      }
+    },
+    "button": {
+      "update": {
+        "name": "Refresh data"
+      },
+      "history": {
+        "name": "Synchronize history"
+      }
+    }
+  }
+}

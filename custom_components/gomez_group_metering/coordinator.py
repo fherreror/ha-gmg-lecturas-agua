@@ -1,0 +1,288 @@
+"""One shared synchronization per account."""
+
+import asyncio
+import logging
+from datetime import date, datetime, time
+from email.utils import parsedate_to_datetime
+
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .api import ApiError, AuthError, Client, RateLimited
+from .billing import DAY, DOMAIN, blocks, invoice, key, series
+
+
+def identity(account, m):
+    group = key(account, m.tenant, m.supply)
+    return group, key(group, m.identifier)
+
+
+def schedule(now, options):
+    clock = time.fromisoformat(options.get("clock", "05:30"))
+    target = datetime.combine(now.date(), clock, now.tzinfo)
+    return target if target > now else target + DAY
+
+
+def retry_seconds(value):
+    try:
+        if str(value).isdigit():
+            return max(300, int(value))
+        return max(
+            300,
+            int((parsedate_to_datetime(value) - dt_util.utcnow()).total_seconds()) + 1,
+        )
+    except ValueError, TypeError, OverflowError, AttributeError:
+        return 3600
+
+
+class Coordinator(DataUpdateCoordinator):
+    def __init__(self, hass, entry):
+        super().__init__(
+            hass, logging.getLogger(__name__), name=DOMAIN, config_entry=entry
+        )
+        self.entry = entry
+        self.client = hass.data.setdefault(DOMAIN, {}).pop(
+            entry.unique_id, None
+        ) or Client(
+            async_get_clientsession(hass),
+            entry.data["username"],
+            entry.data["password"],
+        )
+        self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True)
+        self.state = {}
+        self.lock = asyncio.Lock()
+        self.full = False
+        self.values = {}
+        self.devices = {}
+
+    async def start(self):
+        self.state = await self.store.async_load() or {}
+        self.async_set_updated_data(self.state.get("meters", {}))
+        self.derive()
+        now = dt_util.now()
+        target = schedule(now, self.entry.options)
+        self.entry.async_on_unload(
+            async_track_time_change(
+                self.hass,
+                self.scheduled,
+                hour=target.hour,
+                minute=target.minute,
+                second=target.second,
+            )
+        )
+        self.entry.async_on_unload(
+            async_track_time_change(
+                self.hass, self.midnight, hour=0, minute=0, second=1
+            )
+        )
+        last = self.state.get("last", 0)
+        if (
+            not last
+            or self.state.get("groups", []) != self.entry.options.get("groups", [])
+            or (
+                self.entry.options.get("automatic", True)
+                and last < (target - DAY).timestamp()
+            )
+        ):
+            self.entry.async_create_background_task(
+                self.hass, self.sync(), "GGM initial sync"
+            )
+        elif self.entry.options.get("statistics") and (
+            not self.state.get("published")
+            or self.state.get("rates") != self.entry.options.get("rates", {})
+        ):
+            self.publish()
+
+    async def midnight(self, now):
+        self.derive()
+        self.async_update_listeners()
+
+    async def scheduled(self, now):
+        if self.entry.options.get("automatic", True):
+            await self.sync()
+
+    async def sync(self, full=False, manual=False):
+        if (
+            self.lock.locked()
+            or self.state.get("next_allowed", 0) > dt_util.now().timestamp()
+        ):
+            if manual:
+                raise HomeAssistantError(
+                    "Synchronization already running or cooling down"
+                )
+            return
+        async with self.lock:
+            self.full = full
+            self.state["next_allowed"] = dt_util.now().timestamp() + 300
+            await self.async_refresh()
+            await self.store.async_save(self.state)
+            if manual and not self.last_update_success:
+                raise HomeAssistantError("Synchronization failed")
+
+    def publish(self):
+        if "recorder" in self.hass.config.components and self.entry.options.get(
+            "statistics", False
+        ):
+            from .statistics import publish
+
+            publish(
+                self.hass,
+                self.state.get("meters", {}),
+                self.entry.options.get("rates", {}),
+            )
+            self.state["published"] = True
+            self.state["rates"] = self.entry.options.get("rates", {})
+
+    async def _async_update_data(self):
+        try:
+            fresh = await self.download()
+        except AuthError as err:
+            raise ConfigEntryAuthFailed("Authentication required") from err
+        except RateLimited as err:
+            self.state["next_allowed"] = dt_util.now().timestamp() + retry_seconds(
+                err.retry_after
+            )
+            raise UpdateFailed("Rate limited") from err
+        except (ApiError, TimeoutError) as err:
+            raise UpdateFailed("Provider unavailable or invalid response") from err
+        self.state.update(
+            groups=self.entry.options.get("groups", []),
+            meters=fresh,
+            last=dt_util.now().timestamp(),
+        )
+        self.derive()
+        self.publish()
+        return fresh
+
+    async def download(self):
+        today = dt_util.now().date()
+        opts = self.entry.options
+        account = self.entry.unique_id
+        old = self.state.get("meters", {})
+        fresh = {}
+        meters = await self.client.discover()
+        if key(self.client.account) != account:
+            raise AuthError()
+        for m in meters:
+            group, k = identity(account, m)
+            if opts.get("groups") and group not in opts["groups"]:
+                continue
+            rows = old.get(k, {}).get("rows", {}).copy()
+            last = max(
+                (date.fromisoformat(d) for d, r in rows.items() if r[0] is not None),
+                default=None,
+            )
+            days = opts.get("days", 365)
+            start = today - (days - 1) * DAY
+            if opts.get("since"):
+                start = date.fromisoformat(opts["since"])
+            if last and not self.full:
+                start = min(today - 13 * DAY, last)
+            if m.billing_date and today - 366 * DAY <= m.billing_date <= today:
+                if m.billing_date.isoformat() not in rows:
+                    start = min(start, m.billing_date)
+            for i, (a, b) in enumerate(blocks(start, today)):
+                if i:
+                    await asyncio.sleep(2)
+                batch = await self.client.daily(m, a, b)
+                for r in batch.readings:
+                    ds = r.day.isoformat()
+                    if r.value is not None:
+                        rows[ds] = [
+                            str(r.value),
+                            str(r.consumption) if r.consumption is not None else None,
+                            r.kind,
+                        ]
+                    elif ds not in rows:
+                        rows[ds] = [None, None, None]
+            hours = old.get(k, {}).get("hours", [])
+            if m.hourly:
+                latest = max(
+                    (d for d, r in rows.items() if r[0] is not None and d < str(today)),
+                    default=None,
+                )
+                if latest and (not hours or hours[0] != latest or self.full):
+                    values = await self.client.hourly(m, date.fromisoformat(latest))
+                    hours = [
+                        latest,
+                        [
+                            [label, str(v), str(x) if x is not None else None]
+                            for label, v, x in values
+                        ],
+                    ]
+            unit = m.unit or batch.unit
+            water = (
+                unit.lower().replace("³", "3").replace("^", "").strip() == "m3"
+                and "agua" in m.name.lower()
+            )
+            fresh[k] = dict(
+                group=group,
+                name=m.name,
+                water=water,
+                unit="m³" if water else unit,
+                hours=hours,
+                hourly=m.hourly,
+                billing_date=m.billing_date.isoformat() if m.billing_date else None,
+                billing_value=str(m.billing_value)
+                if m.billing_value is not None
+                else None,
+                planned=m.planned.isoformat() if m.planned else None,
+                rows=rows,
+            )
+        if not fresh:
+            raise ApiError()
+        return fresh
+
+    def derive(self):
+        today = dt_util.now().date()
+        cache = self.state.get("meters", {})
+        opts = self.entry.options
+        last = self.state.get("last")
+        self.values = {
+            self.entry.unique_id: dict(
+                last_sync=dt_util.utc_from_timestamp(last) if last else None,
+                next_sync=schedule(dt_util.now(), opts)
+                if opts.get("automatic", True)
+                else None,
+                count=len(cache),
+            )
+        }
+        groups = {}
+        for k, m in cache.items():
+            groups.setdefault(m["group"], []).append(m)
+            points = list(series(m["rows"]))
+            out = self.values[k] = dict(
+                hourly=m["hourly"],
+                billing_value=m["billing_value"],
+                billing_date=date.fromisoformat(m["billing_date"])
+                if m["billing_date"]
+                else None,
+            )
+            if m.get("hours") and m["hours"][1]:
+                out["hourly_usage"] = m["hours"][1][-1][2]
+            if points:
+                d, v, delta, _ = points[-1]
+                kind = m["rows"][d.isoformat()][2]
+                out.update(
+                    reading=v,
+                    reading_date=d,
+                    age=(today - d).days,
+                    kind=kind,
+                    estimated=kind in ("ESTIMADA", "ESTIMACION") if kind else None,
+                    daily=delta
+                    if len(points) > 1 and d - points[-2][0] == DAY
+                    else None,
+                )
+                for label, prefix in (("month", 7), ("year", 4)):
+                    vals = [
+                        x
+                        for day, _, x, _ in points
+                        if str(day)[:prefix] == str(today)[:prefix] and x is not None
+                    ]
+                    out[label] = sum(vals) if vals else None
+        for g, items in groups.items():
+            self.values[g] = invoice(items, opts.get("rates", {}).get(g, {}), today)
