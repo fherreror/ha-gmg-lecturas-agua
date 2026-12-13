@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        core: ["2026.11.0", "2026.12.2"]
+        core: ["2026.12.2"]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -59,11 +59,18 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
       - run: pip install pip-audit homeassistant==2026.12.2
-      - run: pip-audit
+      - name: Audit the full environment and verify the Core JSON replacement
+        run: |
+          status=0
+          python -m pip_audit --strict --format=json --output="$RUNNER_TEMP/audit.json" || status=$?
+          python -m scripts.audit "$RUNNER_TEMP/audit.json" "$status"
   codeql:
     runs-on: ubuntu-latest
     permissions:

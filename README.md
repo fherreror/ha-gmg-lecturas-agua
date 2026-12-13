@@ -4,7 +4,9 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.1 · Home Assistant Core 2026.11.0 or later · UI setup
+0.1.0-beta.1 · Home Assistant Core 2026.12.2 or later · UI setup
+
+The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
 Unofficial read-only integration for the [owner portal](https://abonados.gomezgroupmetering.com).
 Discover supplies across properties, retrieve remote readings and estimate water charges.
@@ -145,7 +147,7 @@ Use `develop` for testing and pull requests into `main`.
 For branch protection we recommend blocking deletion and force pushes, requiring a pull request and allowing zero approvals for a sole maintainer.
 These GitHub settings are optional for installation.
 
-The test matrix runs Core 2026.11.0 and 2026.12.2. Hassfest and HACS validate the integration.
+The test matrix runs Core 2026.12.2. Hassfest and HACS validate the integration.
 Quality checks code, documentation and secrets. CodeQL scans code.
 The `audit` job uses pip-audit on the entire Core environment and can fail on a Home Assistant dependency
 even when all functional tests pass. Review individual job logs before merging.

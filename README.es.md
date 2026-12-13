@@ -4,7 +4,9 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-0.1.0-beta.1 · Home Assistant Core 2026.11.0 o posterior · Configuración gráfica
+0.1.0-beta.1 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
+
+El mínimo incluye la [actualización de seguridad de Core](SECURITY.md#core-2026122-and-json-compatibility). Comprueba la versión antes de instalar manualmente.
 
 Integración no oficial de solo lectura para la [oficina de abonados](https://abonados.gomezgroupmetering.com).
 Descubre los suministros de tus viviendas, recupera telelecturas y calcula costes de agua.
@@ -146,7 +148,7 @@ La rama de pruebas es `develop`. Los cambios pasan a `main` mediante pull reques
 Para proteger `main` se recomienda bloquear borrados y envíos forzados, exigir pull request y, si solo hay un mantenedor,
 permitir cero aprobaciones. Estas reglas se configuran en GitHub y no son requisitos para instalar la integración.
 
-La matriz ejecuta las pruebas en Core 2026.11.0 y 2026.12.2. Hassfest y HACS revisan la integración.
+La matriz ejecuta las pruebas en Core 2026.12.2. Hassfest y HACS revisan la integración.
 Quality comprueba el código, los documentos y los secretos. CodeQL analiza el código.
 El trabajo `audit` revisa el entorno completo de Core con pip-audit y puede fallar por una dependencia de Home Assistant
 aunque pasen las pruebas funcionales. Consulta el registro de cada trabajo antes de fusionar.
