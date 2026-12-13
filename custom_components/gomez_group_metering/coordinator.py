@@ -201,15 +201,27 @@ class Coordinator(DataUpdateCoordinator):
         ):
             from .statistics import publish
 
+            previous = self.state.get("rates", {})
             batches = publish(
                 self.hass,
                 self.state.get("meters", {}),
                 self.entry.options.get("rates", {}),
+                previous_rates=previous,
             )
             if self.full:
                 self.batches = batches
             self.state["published"] = True
-            self.state["rates"] = self.entry.options.get("rates", {})
+            # Keep the last published schedule for supplies excluded from this sync.
+            published = dict(previous)
+            for meter in self.state.get("meters", {}).values():
+                if meter["water"] and any(
+                    row[0] is not None for row in meter["rows"].values()
+                ):
+                    group = meter["group"]
+                    published.pop(group, None)
+                    if schedule := self.entry.options.get("rates", {}).get(group):
+                        published[group] = schedule
+            self.state["rates"] = published
 
     async def _async_update_data(self):
         try:

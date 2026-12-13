@@ -44,7 +44,9 @@
       "init": {
         "menu_options": {
           "settings": "Synchronization",
-          "tariff": "Add or replace a tariff"
+          "tariff": "Add or replace a tariff",
+          "edit_tariff": "Edit a tariff",
+          "delete_tariff": "Delete a tariff"
         }
       },
       "settings": {
@@ -68,14 +70,52 @@
           "fixed": "Monthly fixed charge including taxes (EUR)"
         },
         "description": "Saved rates\n\n{history}"
+      },
+      "edit_tariff": {
+        "title": "Edit a tariff",
+        "data": {
+          "rate": "Saved tariff"
+        }
+      },
+      "delete_tariff": {
+        "title": "Delete a tariff",
+        "data": {
+          "rate": "Saved tariff"
+        }
+      },
+      "change_tariff": {
+        "title": "Change date and amounts",
+        "description": "Current tariff\n\n{rate}",
+        "data": {
+          "effective": "Effective from",
+          "price": "Price per m³ including taxes (EUR)",
+          "fixed": "Monthly fixed charge including taxes (EUR)"
+        }
+      },
+      "confirm_tariff": {
+        "title": "Confirm deletion",
+        "description": "{rate}\n\nThe previous rate applies where available. Statistics import removes costs for days left unpriced. Water readings are kept.",
+        "data": {
+          "confirm": "Delete this tariff"
+        }
+      },
+      "confirm_move": {
+        "title": "Confirm date change",
+        "description": "{rate}\n\nNew effective date: {day}. The previous rate applies where available. Statistics import removes costs for days left unpriced. Water readings are kept.",
+        "data": {
+          "confirm": "Save this change"
+        }
       }
     },
     "error": {
       "invalid_date": "Choose a date in the past five years.",
-      "invalid_rate": "Invalid rate."
+      "invalid_rate": "Invalid rate.",
+      "duplicate_date": "A tariff already starts on this date. Choose another date or edit the existing tariff."
     },
     "abort": {
-      "no_water": "No water supply available."
+      "no_water": "No water supply available.",
+      "cancelled": "Tariffs were left unchanged.",
+      "changed": "Settings changed. Select the tariff again."
     }
   },
   "entity": {

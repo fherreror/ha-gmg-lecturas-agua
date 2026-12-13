@@ -63,5 +63,34 @@ async def test_sqlite(tmp_path):
         batches[water][-1]["sum"] += 1
         with pytest.raises(ValueError, match="10/11"):
             await verify(hass, batches)
+        # Only the affected supply loses costs before the new first date.
+        other = dict(meter, group="other")
+        cache = {"demo": meter, "second": other}
+        schedules = {"g": rates | later, "other": rates}
+        await verify(hass, publish(hass, cache, schedules))
+        for updated, expected in [
+            ({"g": later, "other": rates}, [3]),
+            ({"other": rates}, []),
+        ]:
+            await verify(hass, publish(hass, cache, updated, previous_rates=schedules))
+            for prefix in ("fixed", "variable", "cost"):
+                target = f"gomez_group_metering:{prefix}_g"
+                untouched = f"gomez_group_metering:{prefix}_other"
+                data = await db.async_add_executor_job(
+                    statistics_during_period,
+                    hass,
+                    datetime(2024, 12, 30, tzinfo=UTC),
+                    datetime(2025, 1, 6, tzinfo=UTC),
+                    {water, target, untouched},
+                    "hour",
+                    None,
+                    {"sum"},
+                )
+                assert len(data.get(target, [])) == len(expected)
+                if prefix == "cost":
+                    assert [row["sum"] for row in data.get(target, [])] == expected
+                assert len(data[untouched]) == 3
+                assert [row["sum"] for row in data[water]] == [0, 1]
+            schedules = updated
     finally:
         await hass.async_stop(force=True)

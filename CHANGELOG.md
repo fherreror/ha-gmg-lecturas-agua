@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Edit saved prices, fees and dates. Confirm deletions and moves that shorten price coverage.
+- Remove only unpriced cost statistics for the affected supply on import. Keep water history.
+
 ## 0.1.0-beta.2
 
 - Document Energy setup, tariff changes and monthly Recorder checks in English and Spanish.

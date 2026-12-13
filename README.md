@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.2 · Home Assistant Core 2026.12.2 or later · UI setup
+0.1.0-beta.3 · Home Assistant Core 2026.12.2 or later · UI setup
 
 The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
@@ -32,11 +32,11 @@ annual usage and costs in Energy. Heating, other supplies and hourly readings st
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. Select version `0.1.0-beta.2`, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.3`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
 
 If the version is missing, look for prereleases in the repository download selector in Marketplace.
-To upgrade from beta 1, download the update and restart. Keep your existing entry, tariffs and Energy sources.
+To upgrade from a previous beta, download the update and restart. Keep your existing entry, tariffs and Energy sources.
 Custom device names take precedence over the new defaults.
 
 For local development copy only `custom_components/gomez_group_metering` to
@@ -114,6 +114,18 @@ Both amounts accept values from 0 to 100,000. Add a new date for a price increas
 To correct a rate, reuse its supply and date. Dates before the first tariff remain unpriced.
 Saving an earlier tariff recalculates imported costs from local readings. Sync history only if readings are missing.
 Check effective dates on your bills. Prices are entered manually and may change midyear.
+
+### Edit or delete a tariff
+
+Open **Configure** on the account. These options appear when rates are saved.
+
+- **Edit a tariff** lets you select a supply and date from the list. Adjust the prefilled values. Changing the date moves the rate while preserving the other rates. You cannot move it to an occupied date.
+- **Delete a tariff** shows the selected rate. Check the confirmation box and submit to delete. Leaving it unchecked keeps the rate.
+- To split a tariff into two periods, first add the later date with the amounts that apply from then on. Then edit the earlier amounts to keep all dates priced.
+
+Deleting a rate extends the previous rate until the next one. Moving the earliest date forward or deleting it
+removes costs for newly unpriced days on import. Removing the only rate clears the supply's costs.
+Water volume and other rates are preserved. If imports are disabled, Recorder updates when you enable them again.
 
 **Example.** For €1.20/m³ and €18 fixed every two months, enter 1.20 and 9.
 In a 30-day month the daily fee is €0.30. Using 0.150 m³ adds €0.18 for a total of €0.48 that day.
