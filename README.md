@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.1 · Home Assistant Core 2026.12.2 or later · UI setup
+0.1.0-beta.2 · Home Assistant Core 2026.12.2 or later · UI setup
 
 The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
@@ -12,16 +12,32 @@ Unofficial read-only integration for the [owner portal](https://abonados.gomezgr
 Discover supplies across properties, retrieve remote readings and estimate water charges.
 The integration never submits readings or changes provider records. The undocumented portal API can change.
 
-**Beta status.** Automated tests use simulated accounts and a temporary Recorder database.
-Marketplace installation and a live end-to-end account test are pending.
-Daily cold water readings are the reference case. Heating, other supplies and hourly readings depend on the meter and still need field validation.
+[Installation](#installation) · [Devices](#which-device-to-open) · [Tariffs](#water-tariffs) · [Energy](#statistics-and-energy-dashboard) · [Troubleshooting](#troubleshooting-and-privacy)
+
+## What you need
+
+| Goal | Requirements |
+| --- | --- |
+| View readings and usage | Home Assistant, Internet access and an **owner** account with readings in the portal. HACS / Marketplace handles installation and updates. |
+| Estimate the next bill | Add a tariff in **Gómez Group Metering** using charges from your bill. The provider supplies the billing dates. |
+| View history in Energy | Use [Recorder](https://www.home-assistant.io/integrations/recorder/) and [Energy](https://www.home-assistant.io/docs/energy/water/), included in the default Home Assistant configuration. Enable imports in GMG. |
+
+No Multiscrape, REST sensors, helpers, Utility Meter or Canal de Isabel II account required.
+Imports use the owner portal. History from other systems remains separate.
+
+**Field testing.** Beta 1 was tested with a real account for Marketplace installation, sign-in, daily cold water readings,
+annual usage and costs in Energy. Heating, other supplies and hourly readings still need field validation.
 
 ## Installation
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. Select version `0.1.0-beta.1`, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.2`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
+
+If the version is missing, look for prereleases in the repository download selector in Marketplace.
+To upgrade from beta 1, download the update and restart. Keep your existing entry, tariffs and Energy sources.
+Custom device names take precedence over the new defaults.
 
 For local development copy only `custom_components/gomez_group_metering` to
 `/config/custom_components/gomez_group_metering` and restart. No YAML or helpers are required.
@@ -34,6 +50,21 @@ The first download may take longer than a routine update.
 
 Start with the defaults and check the last reading date. Then choose the history range,
 set up tariffs and enable external statistics if you plan to use the Energy dashboard.
+
+### Which device to open
+
+Three devices are expected for one property with a single cold water meter.
+
+| Example device | Purpose | Where to start |
+| --- | --- | --- |
+| **GMG** | Manage downloads for the account. | Check when the portal last responded and find the manual buttons here. |
+| **Cold water · Meter** | Inspect one physical meter. | Compare the cumulative reading and its date with daily readings on the portal. Daily usage may be several days old. |
+| **Cold water · Billing** | Group meters under one supply and apply one fixed charge. | Compare the accrued period cost since the last billing date with the forecast for the next planned reading. |
+
+A successful download today can contain older readings. The billing reading comes from the provider's closing date
+and may be rounded. Use daily meter readings to track usage.
+If multiple properties share a supply name, identify meters by reading before renaming devices with the pencil.
+Give the meter and billing device distinct names, such as “Kitchen” and “Home water”. The tariff selector uses the supply name.
 
 ### Synchronization
 
@@ -48,8 +79,10 @@ To change preferences, open **Settings → Devices & services → Gómez Group M
 | Optional start date | Empty | Overrides the day count. Choose today or up to 1,826 days ago. If a date is saved, select **Clear the start date and use the day count** and save. |
 | Supplies | All | Available in Options after discovery. An empty selection includes future supplies. Selecting specific supplies restricts downloads to that list. |
 
-The account device is **GMG**. Supplies use the Billing suffix and meters use Meter.
-Use the pencil on each device to customize its name. The tariff selector follows the supply name.
+**Example.** To import from January 2025, set the start date to January 1, 2025.
+To switch back to the last 90 days, enter 90, check the clear date box and save.
+Daily updates retain their usual window in either case.
+
 After expanding the range, save and press **Synchronize history**. Shortening it does not delete imported data.
 This range applies to each meter’s first download and full history sync.
 With statistics enabled, saving a tariff recalculates costs from cached readings.
@@ -79,7 +112,8 @@ The beta recognizes water supplies whose name contains “agua” and whose unit
 
 Both amounts accept values from 0 to 100,000. Add a new date for a price increase.
 To correct a rate, reuse its supply and date. Dates before the first tariff remain unpriced.
-To reconstruct earlier costs, add the relevant rates and synchronize history.
+Saving an earlier tariff recalculates imported costs from local readings. Sync history only if readings are missing.
+Check effective dates on your bills. Prices are entered manually and may change midyear.
 
 **Example.** For €1.20/m³ and €18 fixed every two months, enter 1.20 and 9.
 In a 30-day month the daily fee is €0.30. Using 0.150 m³ adds €0.18 for a total of €0.48 that day.
@@ -93,24 +127,61 @@ Invoice rounding and billing dates may produce different totals.
 
 ## Statistics and Energy dashboard
 
-In beta 2, **Synchronize history** reports start and outcome in Activity (GMG) and integration logs (INFO level).
-The verified row count includes existing data and can cover multiple series per day. Check error logs if verification fails.
-To inspect stored values open Tools → Actions and run `recorder.get_statistics` for the series and date range with `state`, `sum` and `change`.
+### Step 1. Prepare statistics
 
-1. Enable Recorder and **Import external water and cost statistics**. Save and wait for synchronization.
-2. Search for `gomez_group_metering:` under **Developer tools → Statistics**.
-3. In **Energy → Water** settings select one usage series per meter.
-4. If the panel allows selecting total cost, use the whole supply cost only once. Avoid adding another price calculation.
+1. If you customized Home Assistant, check that [Recorder](https://www.home-assistant.io/integrations/recorder/) and Energy are enabled. Check that the Home Assistant currency is EUR for euro costs.
+2. Open **Gómez Group Metering → Configure → Synchronization**, choose a range, enable **Import external water and cost statistics** and save. To include costs, enter supply tariffs covering the dates you want to price.
+3. If you expanded the range after initial setup, open **GMG** and press **Synchronize history** once. Check Activity or the integration log at INFO level for the result. Verified rows include existing data and can cover multiple series per day.
+4. Search **Developer tools → Statistics** for `gomez_group_metering:`. External statistics can appear here even when there is no corresponding entity under **States**.
 
-| Identifier following `gomez_group_metering:` | Scope | Unit |
+### Step 2. Select the right series
+
+One meter with a tariff typically produces four series. **Use only the first two in Energy**.
+The water suffix identifies a meter. All three cost series share a supply suffix which can differ from the meter suffix.
+
+| Example ID | Recorded value | Use in Energy |
 | --- | --- | --- |
-| `water_<id>` | Cumulative consumption per water meter | m³ |
-| `variable_<id>` | Cumulative variable charge per supply | EUR |
-| `fixed_<id>` | Cumulative fixed charge per supply | EUR |
-| `cost_<id>` | Cumulative total charge per supply | EUR |
+| `gomez_group_metering:water_<id>` | Reading and cumulative usage in m³ | **Water consumption** |
+| `gomez_group_metering:cost_<id>` | Fixed plus variable cost in EUR | **Total cost** |
+| `gomez_group_metering:fixed_<id>` | Prorated fixed charge | Inspect breakdown |
+| `gomez_group_metering:variable_<id>` | Usage priced at each date's rate | Inspect breakdown |
 
-Avoid counting an external series, the live counter and an old scraper such as Multiscrape for the same meter.
-For multiple meters the charge covers the entire supply. The period cost sensor resets with each billing cycle.
+1. Open **Settings → Dashboards → Energy** and edit the dashboard configuration. Under **Water**, add a water source or edit the source you are replacing.
+2. Search for `water_` and select the GMG statistic for the meter. Avoid adding the live counter, daily usage or an old Multiscrape sensor for the same meter.
+3. For cost tracking, choose the option to use an entity tracking **total costs**. Search for `cost_` and select the supply's GMG statistic. Disable cost tracking if you only want volume.
+4. Save and open **Energy**. Select a complete month with readings and compare the volume and cost with monthly statistics. The amount already includes your fixed charge and any taxes entered.
+
+**Multiple meters.** Add each `water_` once. For two meters on one supply, assign the single `cost_` to one meter
+and disable cost tracking on the other. The charge covers both. For independent supplies, assign each its own cost.
+You can limit supply selection during initial import to identify the relevant series.
+
+**Avoid duplicate charges.** The accrued period cost sensor starts over each billing cycle.
+Use the continuous `cost_` series for year-to-year comparisons. Adding another price calculation would duplicate charges.
+
+### Step 3. Verify a month in Recorder
+
+Under **Developer tools → Actions**, open the YAML editor and run this query.
+Replace both IDs with those from **Statistics** and choose a month you imported. Remove the cost line if you have no tariff yet.
+This optional read-only query does not belong in `configuration.yaml`.
+
+```yaml
+action: recorder.get_statistics
+data:
+  start_time: "2025-01-01 00:00:00"
+  end_time: "2025-02-01 00:00:00"
+  period: month
+  statistic_ids:
+    - gomez_group_metering:water_aaaa1111
+    - gomez_group_metering:cost_bbbb2222
+  types: [state, sum, change]
+```
+
+Read `change` for the month's volume or charge. The `sum` field accumulates from the start of the series.
+For water, `state` is the closing meter reading. For example, a reading rising from 100 to 104 m³ means 4 m³ used.
+At €1.20/m³ plus €9 per month, the full month costs €13.80.
+If Recorder has data but Energy is blank, check the selected month and both IDs.
+
+### Dates and missing readings
 
 The daily date uses local midnight as a statistical reference. Actual measurement time is unavailable.
 A missing reading remains unknown. Equal readings on consecutive days confirm zero usage.

@@ -9,14 +9,14 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: home-assistant/actions/hassfest@master
   hacs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: hacs/action@main
@@ -29,10 +29,10 @@ jobs:
       matrix:
         core: ["2026.12.2"]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: python -m pip install "homeassistant==${{ matrix.core }}" pytest pytest-asyncio pytest-cov
@@ -40,11 +40,11 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install homeassistant==2026.12.2 ruff mypy bandit yamllint
@@ -53,16 +53,16 @@ jobs:
       - run: bandit -r custom_components scripts
       - run: yamllint -d relaxed .github
       - run: npx --yes markdownlint-cli2 "**/*.md"
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install pip-audit homeassistant==2026.12.2
@@ -78,7 +78,7 @@ jobs:
       security-events: write
       actions: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: github/codeql-action/init@v4
@@ -92,13 +92,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Publish and verify the first beta only
+      - name: Publish and verify beta 2 only
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: 0.1.0-beta.1
+          TAG: 0.1.0-beta.2
         run: |
           set -euo pipefail
           component=custom_components/gomez_group_metering
