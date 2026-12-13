@@ -55,6 +55,7 @@
           "statistics": "Import external water and cost statistics",
           "days": "Initial history in days (1–1827)",
           "since": "Optional start date overriding days",
+          "clear_since": "Clear the start date and use the day count",
           "groups": "Supplies (empty selects all)"
         }
       },

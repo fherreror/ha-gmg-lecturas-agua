@@ -45,12 +45,14 @@ To change preferences, open **Settings → Devices & services → Gómez Group M
 | Local update time | 05:30 | Uses the Home Assistant time zone. The provider controls publication times. |
 | Import external water and cost statistics | Off | Requires Recorder. Sensors work independently of the import. |
 | Initial history in days | 365 | From 1 to 1,827 days including today. Actual history may be shorter. |
-| Optional start date | Empty | Overrides the day count. Choose today or up to 1,826 days ago. Clear it to restore the rolling range. |
+| Optional start date | Empty | Overrides the day count. Choose today or up to 1,826 days ago. If a date is saved, select **Clear the start date and use the day count** and save. |
 | Supplies | All | Available in Options after discovery. An empty selection includes future supplies. Selecting specific supplies restricts downloads to that list. |
 
 The account device is **GMG**. Supplies use the Billing suffix and meters use Meter.
 Use the pencil on each device to customize its name. The tariff selector follows the supply name.
 After expanding the range, save and press **Synchronize history**. Shortening it does not delete imported data.
+This range applies to each meter’s first download and full history sync.
+With statistics enabled, saving a tariff recalculates costs from cached readings.
 
 ### Buttons and recovery
 

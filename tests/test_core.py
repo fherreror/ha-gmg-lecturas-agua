@@ -65,6 +65,7 @@ async def test_setup(tmp_path):
                 r["flow_id"],
                 {
                     "days": 14,
+                    "since": date.today().isoformat(),
                     "clock": "05:30:00",
                     "statistics": False,
                     "automatic": True,
@@ -123,6 +124,23 @@ async def test_setup(tmp_path):
         assert entry.runtime_data.data == c.data
         assert devices.async_get(meter_id).name_by_user == "Kitchen"
         assert devices.async_get(supply_id).name_by_user == "Home"
+        with patch(
+            "custom_components.gomez_group_metering.coordinator.async_get_clientsession"
+        ):
+            r = await options.async_init(entry.entry_id)
+            r = await options.async_configure(
+                r["flow_id"], {"next_step_id": "settings"}
+            )
+            assert "clear_since" in r["data_schema"].schema
+            await options.async_configure(
+                r["flow_id"],
+                {"since": entry.options["since"], "days": 90, "clear_since": True},
+            )
+            await hass.async_block_till_done()
+        assert "since" not in entry.options and "clear_since" not in entry.options
+        assert entry.options["days"] == 90
+        assert entry.options["rates"][g]["2024-01-01"] == ["1.55", "6"]
+        assert entry.runtime_data.data == c.data
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
         await hass.async_stop(force=True)

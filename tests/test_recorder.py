@@ -24,8 +24,12 @@ async def test_sqlite(tmp_path):
         )
         db = get_instance(hass)
         await hass.async_start()
+        later = {"2025-01-03": ["2", "31"]}
+        initial = publish(hass, {"demo": meter}, {"g": later})
+        await verify(hass, initial)
+        assert initial["gomez_group_metering:cost_g"][-1]["sum"] == 3
         for _ in range(2):
-            batches = publish(hass, {"demo": meter}, {"g": rates})
+            batches = publish(hass, {"demo": meter}, {"g": rates | later})
             count, first, last = await verify(hass, batches)
             assert (count, str(first), str(last)) == (11, "2025-01-01", "2025-01-03")
         water = "gomez_group_metering:water_demo"

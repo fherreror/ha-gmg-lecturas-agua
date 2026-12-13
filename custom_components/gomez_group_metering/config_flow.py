@@ -130,6 +130,10 @@ class Options(config_entries.OptionsFlowWithReload):
 
     async def async_step_settings(self, user_input=None):
         opts = dict(self.config_entry.options)
+        if user_input:
+            user_input = dict(user_input)
+            if user_input.pop("clear_since", False):
+                user_input.pop("since", None)
         if user_input and valid(user_input):
             opts.pop("since", None)
             return self.async_create_entry(title="", data={**opts, **user_input})
@@ -137,6 +141,8 @@ class Options(config_entries.OptionsFlowWithReload):
         for g in opts.get("groups", []):
             choices.setdefault(g, g[:6])
         fields = preferences(opts)
+        if opts.get("since"):
+            fields[vol.Optional("clear_since", default=False)] = bool
         if choices:
             fields[vol.Optional("groups", default=opts.get("groups", []))] = (
                 sel.SelectSelector(

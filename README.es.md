@@ -46,12 +46,14 @@ Para modificar estos valores abre **Ajustes → Dispositivos y servicios → Gó
 | Hora local de actualización | 05:30 | Usa la zona horaria de Home Assistant. No determina cuándo publica datos el proveedor. |
 | Importar estadísticas externas de agua y coste | Desactivado | Necesita Recorder activo. Los sensores funcionan sin importar estadísticas. |
 | Días de histórico inicial | 365 | Entre 1 y 1.827 días, incluido hoy. Los datos disponibles pueden cubrir menos tiempo. |
-| Fecha inicial opcional | Vacía | Sustituye al número de días. Admite desde hoy hasta 1.826 días atrás. Borra la fecha para volver al intervalo móvil. |
+| Fecha inicial opcional | Vacía | Sustituye al número de días. Admite desde hoy hasta 1.826 días atrás. Si ya hay una fecha guardada, marca **Borrar la fecha inicial y usar el número de días** y guarda. |
 | Suministros | Todos | Aparece en Opciones tras el descubrimiento. Vacío incluye también los suministros futuros. Una selección explícita limita la descarga a esos suministros. |
 
 La cuenta se llama **GMG**. Cada suministro muestra «Facturación» y cada contador muestra «Contador».
 Para personalizarlos por separado, abre cada dispositivo y pulsa el lápiz. El selector de tarifas usa el nombre del suministro.
 Al ampliar el intervalo, guarda los cambios y pulsa **Sincronizar histórico**. Reducirlo no borra los datos ya importados.
+Este intervalo se usa para la primera descarga de cada contador y la sincronización completa.
+Con las estadísticas activadas, guardar una tarifa recalcula los costes a partir de las lecturas en caché.
 
 ### Botones y recuperación
 

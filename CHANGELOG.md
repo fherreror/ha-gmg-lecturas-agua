@@ -2,6 +2,7 @@
 
 ## 0.1.0-beta.2 (unreleased)
 
+- Allow clearing a saved start date to resume day-based imports.
 - Distinguish GMG, billing and meter devices. Respect user names in tariff selection.
 - Report manual history sync progress and verify recorded states and sums after import.
 
