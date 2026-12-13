@@ -39,6 +39,10 @@ jobs:
       - run: python -m pytest --cov=custom_components --cov-branch --cov-report=term-missing
       - name: Require full line and branch coverage of the setup and options flows
         run: python -m coverage report --fail-under=100 custom_components/gomez_group_metering/config_flow.py
+      - name: Require more than 95% of lines and branches in each module
+        run: |
+          python -m coverage json -o "$RUNNER_TEMP/coverage.json"
+          python -m scripts.check_coverage "$RUNNER_TEMP/coverage.json"
   quality:
     runs-on: ubuntu-latest
     steps:
@@ -97,10 +101,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Publish and verify beta 4 only
+      - name: Publish and verify beta 5 only
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: 0.1.0-beta.4
+          TAG: 0.1.0-beta.5
         run: |
           set -euo pipefail
           component=custom_components/gomez_group_metering

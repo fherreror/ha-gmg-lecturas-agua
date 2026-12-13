@@ -24,7 +24,10 @@ class Entity(CoordinatorEntity):
 
     @property
     def available(self):
-        return self.k in self.coordinator.values
+        # Local account status and retry controls survive a provider outage.
+        return self.k in self.coordinator.values and (
+            self.k == self.coordinator.entry.unique_id or super().available
+        )
 
 
 def register(hass, entry: GMGConfigEntry, add, cls, labels):

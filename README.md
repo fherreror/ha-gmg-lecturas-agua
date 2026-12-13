@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.4 · Home Assistant Core 2026.12.2 or later · UI setup
+0.1.0-beta.5 · Home Assistant Core 2026.12.2 or later · UI setup
 
 The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
@@ -32,7 +32,7 @@ annual usage and costs in Energy. Heating, other supplies and hourly readings st
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. Select version `0.1.0-beta.4`, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.5`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
 
 If the version is missing, look for prereleases in the repository download selector in Marketplace.
@@ -100,6 +100,17 @@ Home Assistant retries temporary connection failures and asks for reauthenticati
 Entities may be unavailable until validation succeeds. Recorder history is preserved.
 After validation the integration restores cached data and starts any required downloads in the background. A missed scheduled update triggers a catch-up attempt.
 There is no hourly polling. Supported meters fetch at most the latest available day before today for hourly data.
+
+### When an update fails
+
+After a failed refresh, meter and billing entities become **Unavailable**.
+The account keeps the last successful update time and its buttons. The sync status turns off.
+Once the cooldown expires, press **Refresh data** or wait for the next daily run if enabled.
+The next successful refresh restores the sensors. Restarting with cached data preserves the failure flag.
+If the portal responds but a value is missing, such as daily usage after a gap, that sensor shows **Unknown**.
+
+To see connection loss and recovery messages, set the logger
+`custom_components.gomez_group_metering.coordinator` to `info`. Each transition is logged once.
 
 ## Water tariffs
 
@@ -310,7 +321,8 @@ Diagnostics contain counts and status flags. Never post credentials, bills, addr
 
 ## Quality tracking
 
-The [Bronze self-assessment](quality_scale.yaml) follows the [Home Assistant rules](https://contributors.home-assistant.io/core/quality-scale/rules/).
+The [Bronze and Silver self-assessment](quality_scale.yaml) follows the [Home Assistant rules](https://contributors.home-assistant.io/core/quality-scale/rules/).
+Tests require more than 95% line and branch coverage per module and 100% coverage of the configuration flow.
 GMG is a custom Marketplace integration without an official tier. Brand artwork ships in the local `brand/` folder.
 Publication in the Core brands repository is still pending.
 

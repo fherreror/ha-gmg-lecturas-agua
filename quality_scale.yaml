@@ -33,3 +33,15 @@ rules:
   test-before-configure: done  # Login and account ID checked before creation.
   test-before-setup: done  # Bounded authentication and explicit retry or reauth.
   unique-config-entry: done  # Duplicate account and mismatched reauth tests.
+
+  # Silver
+  action-exceptions: done  # Rejected button requests and failed imports raise HA exceptions.
+  config-entry-unloading: done  # Entry-owned jobs, schedules and listeners.
+  docs-configuration-parameters: done  # Options tables and tariff workflows in both guides.
+  docs-installation-parameters: done  # Owner credentials and initial synchronization.
+  entity-unavailable: done  # Meter and billing data follow coordinator availability.
+  integration-owner: done  # See manifest.json codeowners.
+  log-when-unavailable: done  # Coordinator logs transitions once per outage.
+  parallel-updates: done  # Shared read coordinator and serialized buttons.
+  reauthentication-flow: done  # Validates account identity before reloading.
+  test-coverage: done  # CI checks statements and branches for each module.

@@ -11,14 +11,19 @@ from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
     HomeAssistantError,
+    ServiceValidationError,
 )
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from homeassistant.util import dt as dt_util
 
-from .api import ApiError, AuthError, Client, RateLimited
+from .api import ApiError, AuthError, Client, RateLimited, TemporaryError
 from .billing import DAY, DOMAIN, blocks, invoice, key, series
 
 _LOGGER = logging.getLogger(__name__)
@@ -111,6 +116,7 @@ class Coordinator(DataUpdateCoordinator):
         self.state = await self.store.async_load() or {}
         await self.check_account()
         self.async_set_updated_data(self.state.get("meters", {}))
+        self.last_update_success = not self.state.get("sync_failed", False)
         self.derive()
         now = dt_util.now()
         target = schedule(now, self.entry.options)
@@ -153,7 +159,13 @@ class Coordinator(DataUpdateCoordinator):
 
     async def scheduled(self, now):
         if self.entry.options.get("automatic", True):
-            await self.sync()
+            await self.run_sync()
+
+    async def run_sync(self, full=False, manual=False):
+        """Keep scheduled and button requests tied to the entry lifetime."""
+        await self.entry.async_create_background_task(
+            self.hass, self.sync(full=full, manual=manual), "GMG sync"
+        )
 
     def history_log(self, es, en, level=logging.INFO):
         message = es if self.hass.config.language.startswith("es") else en
@@ -174,7 +186,7 @@ class Coordinator(DataUpdateCoordinator):
                     "Import skipped. Synchronization running or cooldown active.",
                 )
             if manual:
-                raise HomeAssistantError(
+                raise ServiceValidationError(
                     "Synchronization already running or cooling down"
                 )
             return
@@ -188,6 +200,7 @@ class Coordinator(DataUpdateCoordinator):
                 )
             try:
                 await self.async_refresh()
+                self.state["sync_failed"] = not self.last_update_success
                 await self.store.async_save(self.state)
                 if manual and not self.last_update_success:
                     raise HomeAssistantError("Synchronization failed")
@@ -209,6 +222,8 @@ class Coordinator(DataUpdateCoordinator):
                         f"History import failed ({reason}).",
                         logging.ERROR,
                     )
+                if manual and not isinstance(err, HomeAssistantError):
+                    raise HomeAssistantError("Synchronization failed") from None
                 raise
             finally:
                 self.full = False
@@ -280,8 +295,10 @@ class Coordinator(DataUpdateCoordinator):
                 err.retry_after
             )
             self.state["limited_until"] = self.state["next_allowed"]
-            raise UpdateFailed("Rate limited") from err
-        except (ApiError, TimeoutError) as err:
+            raise UpdateFailedUnreachable("Rate limited") from err
+        except (TemporaryError, TimeoutError) as err:
+            raise UpdateFailedUnreachable("Provider unavailable") from err
+        except ApiError as err:
             raise UpdateFailed("Provider unavailable or invalid response") from err
         self.state.update(
             groups=self.entry.options.get("groups", []),
