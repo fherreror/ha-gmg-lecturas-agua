@@ -6,6 +6,10 @@
         "data": {
           "username": "Usuario",
           "password": "Contraseña"
+        },
+        "data_description": {
+          "username": "Usa el usuario de la oficina de abonados, no el del portal de administradores.",
+          "password": "Introduce la contraseña de esa cuenta. Si ha caducado, renuévala primero en el portal."
         }
       },
       "reauth_confirm": {
@@ -13,6 +17,10 @@
         "data": {
           "username": "Usuario",
           "password": "Contraseña"
+        },
+        "data_description": {
+          "username": "Usa el usuario de la oficina de abonados, no el del portal de administradores.",
+          "password": "Introduce la contraseña de esa cuenta. Si ha caducado, renuévala primero en el portal."
         }
       },
       "settings": {
@@ -23,6 +31,13 @@
           "statistics": "Importar estadísticas externas de agua y coste",
           "days": "Días de histórico inicial (1–1827)",
           "since": "Fecha inicial opcional que sustituye al número de días"
+        },
+        "data_description": {
+          "automatic": "Actualiza una vez al día. Los botones manuales siguen disponibles si desactivas esta opción.",
+          "clock": "Hora de Home Assistant para consultar el portal. El proveedor puede publicar las lecturas con retraso.",
+          "statistics": "Guarda el histórico en Recorder para Energía. Para importar costes, configura también una tarifa.",
+          "days": "Incluye hoy. Afecta a la primera descarga y al botón de histórico. La actualización diaria suele revisar 14 días.",
+          "since": "Tiene prioridad sobre el número de días. Al ampliar el intervalo, guarda y pulsa Sincronizar histórico."
         }
       }
     },
@@ -59,6 +74,15 @@
           "since": "Fecha inicial opcional que sustituye al número de días",
           "clear_since": "Borrar la fecha inicial y usar el número de días",
           "groups": "Suministros (vacío incluye todos)"
+        },
+        "data_description": {
+          "automatic": "Actualiza una vez al día. Los botones manuales siguen disponibles si desactivas esta opción.",
+          "clock": "Hora de Home Assistant para consultar el portal. El proveedor puede publicar las lecturas con retraso.",
+          "statistics": "Guarda el histórico en Recorder para Energía. Para importar costes, configura también una tarifa.",
+          "days": "Incluye hoy. Afecta a la primera descarga y al botón de histórico. La actualización diaria suele revisar 14 días.",
+          "since": "Tiene prioridad sobre el número de días. Al ampliar el intervalo, guarda y pulsa Sincronizar histórico.",
+          "clear_since": "Al guardar se volverá al número de días. Las lecturas ya guardadas se conservan.",
+          "groups": "Deja la selección vacía para incluir también los suministros nuevos."
         }
       },
       "tariff": {
@@ -69,18 +93,30 @@
           "price": "Precio por m³ con impuestos (EUR)",
           "fixed": "Cuota fija mensual con impuestos (EUR)"
         },
-        "description": "Tarifas guardadas\n\n{history}"
+        "description": "Tarifas guardadas\n\n{history}",
+        "data_description": {
+          "group": "Elige el suministro al que se aplica la cuota fija, aunque agrupe varios contadores.",
+          "effective": "Primer día con estos importes. La tarifa sigue vigente hasta que empiece la siguiente.",
+          "price": "Incluye impuestos. Se admite coma o punto decimal.",
+          "fixed": "Suma las cuotas con impuestos. Divide entre dos si el recibo es bimestral. Usa 0 si no hay cuota."
+        }
       },
       "edit_tariff": {
         "title": "Editar una tarifa",
         "data": {
           "rate": "Tarifa guardada"
+        },
+        "data_description": {
+          "rate": "Comprueba el suministro y la fecha de inicio antes de continuar."
         }
       },
       "delete_tariff": {
         "title": "Eliminar una tarifa",
         "data": {
           "rate": "Tarifa guardada"
+        },
+        "data_description": {
+          "rate": "Comprueba el suministro y la fecha de inicio antes de continuar."
         }
       },
       "change_tariff": {
@@ -90,6 +126,11 @@
           "effective": "Vigente desde",
           "price": "Precio por m³ con impuestos (EUR)",
           "fixed": "Cuota fija mensual con impuestos (EUR)"
+        },
+        "data_description": {
+          "effective": "Primer día con estos importes. La tarifa sigue vigente hasta que empiece la siguiente.",
+          "price": "Incluye impuestos. Se admite coma o punto decimal.",
+          "fixed": "Suma las cuotas con impuestos. Divide entre dos si el recibo es bimestral. Usa 0 si no hay cuota."
         }
       },
       "confirm_tariff": {
@@ -97,6 +138,9 @@
         "description": "{rate}\n\nSe aplicará la tarifa anterior donde corresponda. Al importar estadísticas se retirarán los costes de los días sin tarifa. Se conservan las lecturas de agua.",
         "data": {
           "confirm": "Eliminar esta tarifa"
+        },
+        "data_description": {
+          "confirm": "Deja la casilla sin marcar para cancelar y conservar las tarifas actuales."
         }
       },
       "confirm_move": {
@@ -104,6 +148,9 @@
         "description": "{rate}\n\nNueva fecha de inicio escogida para la tarifa: {day}. Se aplicará la tarifa anterior donde corresponda. Al importar estadísticas se retirarán los costes de los días sin tarifa. Se conservan las lecturas de agua.",
         "data": {
           "confirm": "Guardar el cambio"
+        },
+        "data_description": {
+          "confirm": "Deja la casilla sin marcar para cancelar y conservar las tarifas actuales."
         }
       }
     },
@@ -113,6 +160,7 @@
       "duplicate_date": "Ya hay una tarifa en esa fecha. Elige otra fecha o edita la tarifa existente."
     },
     "abort": {
+      "not_loaded": "Espera a que se cargue la cuenta o completa la reautenticación antes de configurarla.",
       "no_water": "No hay suministros de agua disponibles.",
       "cancelled": "Se conservan las tarifas sin cambios.",
       "changed": "La configuración ha cambiado. Vuelve a seleccionar la tarifa."

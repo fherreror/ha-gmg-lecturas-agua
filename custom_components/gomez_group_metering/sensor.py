@@ -4,6 +4,7 @@ from homeassistant.components.sensor import SensorDeviceClass as DC
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.components.sensor import SensorStateClass as SC
 
+from .coordinator import GMGConfigEntry
 from .entity import Entity, register
 
 LABELS = {
@@ -78,5 +79,5 @@ class Sensor(Entity, SensorEntity):
         return v
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(hass, entry: GMGConfigEntry, async_add_entities):
     register(hass, entry, async_add_entities, Sensor, LABELS)

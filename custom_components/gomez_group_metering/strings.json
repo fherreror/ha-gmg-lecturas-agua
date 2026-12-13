@@ -6,6 +6,10 @@
         "data": {
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "Use your owner portal login, not an administrator account.",
+          "password": "Enter this account's password. Renew expired passwords in the portal first."
         }
       },
       "reauth_confirm": {
@@ -13,6 +17,10 @@
         "data": {
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "Use your owner portal login, not an administrator account.",
+          "password": "Enter this account's password. Renew expired passwords in the portal first."
         }
       },
       "settings": {
@@ -23,6 +31,13 @@
           "statistics": "Import external water and cost statistics",
           "days": "Initial history in days (1–1827)",
           "since": "Optional start date overriding days"
+        },
+        "data_description": {
+          "automatic": "Update once a day. Manual buttons remain available when this is off.",
+          "clock": "Time in Home Assistant’s time zone to check the portal. Readings may arrive late.",
+          "statistics": "Save history to Recorder for Energy. Add a tariff to include costs.",
+          "days": "Includes today. Used for initial and full downloads. Daily updates normally check 14 days.",
+          "since": "Overrides the day count. After extending the range, save and press Synchronize history."
         }
       }
     },
@@ -59,6 +74,15 @@
           "since": "Optional start date overriding days",
           "clear_since": "Clear the start date and use the day count",
           "groups": "Supplies (empty selects all)"
+        },
+        "data_description": {
+          "automatic": "Update once a day. Manual buttons remain available when this is off.",
+          "clock": "Time in Home Assistant’s time zone to check the portal. Readings may arrive late.",
+          "statistics": "Save history to Recorder for Energy. Add a tariff to include costs.",
+          "days": "Includes today. Used for initial and full downloads. Daily updates normally check 14 days.",
+          "since": "Overrides the day count. After extending the range, save and press Synchronize history.",
+          "clear_since": "Return to the day count on save. Existing readings are kept.",
+          "groups": "Leave empty to include newly discovered supplies too."
         }
       },
       "tariff": {
@@ -69,18 +93,30 @@
           "price": "Price per m³ including taxes (EUR)",
           "fixed": "Monthly fixed charge including taxes (EUR)"
         },
-        "description": "Saved rates\n\n{history}"
+        "description": "Saved rates\n\n{history}",
+        "data_description": {
+          "group": "Choose the supply sharing a fixed fee across its meters.",
+          "effective": "First day at these rates. They apply until the next tariff starts.",
+          "price": "Include taxes. Use a decimal point or comma.",
+          "fixed": "Add fees including taxes. Halve a two-month fee. Enter 0 if there is no fee."
+        }
       },
       "edit_tariff": {
         "title": "Edit a tariff",
         "data": {
           "rate": "Saved tariff"
+        },
+        "data_description": {
+          "rate": "Check the supply and effective date before continuing."
         }
       },
       "delete_tariff": {
         "title": "Delete a tariff",
         "data": {
           "rate": "Saved tariff"
+        },
+        "data_description": {
+          "rate": "Check the supply and effective date before continuing."
         }
       },
       "change_tariff": {
@@ -90,6 +126,11 @@
           "effective": "Effective from",
           "price": "Price per m³ including taxes (EUR)",
           "fixed": "Monthly fixed charge including taxes (EUR)"
+        },
+        "data_description": {
+          "effective": "First day at these rates. They apply until the next tariff starts.",
+          "price": "Include taxes. Use a decimal point or comma.",
+          "fixed": "Add fees including taxes. Halve a two-month fee. Enter 0 if there is no fee."
         }
       },
       "confirm_tariff": {
@@ -97,6 +138,9 @@
         "description": "{rate}\n\nThe previous rate applies where available. Statistics import removes costs for days left unpriced. Water readings are kept.",
         "data": {
           "confirm": "Delete this tariff"
+        },
+        "data_description": {
+          "confirm": "Leave unchecked to cancel and keep the current tariffs."
         }
       },
       "confirm_move": {
@@ -104,6 +148,9 @@
         "description": "{rate}\n\nNew effective date: {day}. The previous rate applies where available. Statistics import removes costs for days left unpriced. Water readings are kept.",
         "data": {
           "confirm": "Save this change"
+        },
+        "data_description": {
+          "confirm": "Leave unchecked to cancel and keep the current tariffs."
         }
       }
     },
@@ -113,6 +160,7 @@
       "duplicate_date": "A tariff already starts on this date. Choose another date or edit the existing tariff."
     },
     "abort": {
+      "not_loaded": "Wait for account setup or complete reauthentication before changing settings.",
       "no_water": "No water supply available.",
       "cancelled": "Tariffs were left unchanged.",
       "changed": "Settings changed. Select the tariff again."

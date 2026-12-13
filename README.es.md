@@ -4,7 +4,7 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-0.1.0-beta.3 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
+0.1.0-beta.4 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
 
 El mínimo incluye la [actualización de seguridad de Core](SECURITY.md#core-2026122-and-json-compatibility). Comprueba la versión antes de instalar manualmente.
 
@@ -33,7 +33,7 @@ Quedan por validar en instalaciones reales la calefacción, otros suministros y 
 
 1. En HACS / Marketplace abre el menú de repositorios personalizados.
 2. Añade `https://github.com/fherreror/ha-gmg-lecturas-agua` como **Integración**.
-3. Selecciona la versión `0.1.0-beta.3`, descárgala y reinicia Home Assistant.
+3. Selecciona la versión `0.1.0-beta.4`, descárgala y reinicia Home Assistant.
 4. Abre **Ajustes → Dispositivos y servicios → Añadir integración** y busca **Gómez Group Metering**.
 
 Si la versión no aparece, abre la ficha del repositorio en Marketplace y busca las versiones preliminares en el selector de descarga.
@@ -96,7 +96,10 @@ Con las estadísticas activadas, guardar una tarifa recalcula los costes a parti
 | Sincronizar histórico | Para volver a consultar el intervalo configurado, en bloques de hasta 200 días por contador, con dos segundos entre bloques. |
 
 Las dos acciones comparten un bloqueo y una espera mínima de cinco minutos. Un límite del proveedor puede prolongarla.
-La caché local permite restaurar los datos al reiniciar. Si se perdió una actualización programada, la integración intenta recuperarla.
+Al arrancar se comprueba la cuenta con una espera de hasta ocho segundos. Se reutiliza la sesión válida del asistente.
+Si falla la conexión, Home Assistant reintenta la carga. Si las credenciales han caducado, solicita reautenticación.
+Hasta que la cuenta se valide, las entidades pueden estar sin servicio. El histórico de Recorder se conserva.
+Tras la validación se restauran los datos locales y cualquier descarga necesaria se inicia en segundo plano. Si se perdió una actualización programada, la integración intenta recuperarla.
 No hay sondeo cada hora. En contadores compatibles se consulta como máximo el último día anterior a hoy con lectura disponible.
 
 ## Tarifas de agua
@@ -299,6 +302,19 @@ Los totales mensuales y anuales cubren los datos recuperados. La lectura de fact
 Las credenciales se guardan en la entrada de configuración. Protege el almacenamiento local y las copias de seguridad.
 Al eliminar la entrada se elimina la caché propia. No se borran las estadísticas de Recorder.
 Los diagnósticos incluyen recuentos y estados. No publiques credenciales, facturas, direcciones ni respuestas originales.
+
+## Desinstalación
+
+1. Si solo quieres suspender las descargas diarias, desactiva **Actualización diaria** en **Sincronización** y conserva la cuenta.
+2. Para eliminar una cuenta, abre **Ajustes → Dispositivos y servicios → Gómez Group Metering**. En el menú de esa entrada elige **Eliminar** y confirma. Se eliminan las credenciales locales, tarifas y caché de esa entrada. Tu cuenta del proveedor queda intacta.
+3. Las estadísticas importadas permanecen en Recorder. Revisa las fuentes de Energía y las tarjetas si ya no quieres mostrarlas. Quitar una fuente del panel conserva su histórico.
+4. Si ya no usas ninguna cuenta, elimina el repositorio descargado desde Marketplace y reinicia Home Assistant.
+
+## Seguimiento de calidad
+
+La [autoevaluación de Bronce](quality_scale.yaml) usa las [reglas de Home Assistant](https://contributors.home-assistant.io/core/quality-scale/rules/).
+GMG es una integración personalizada de Marketplace sin nivel oficial. Los gráficos de marca se distribuyen en la carpeta local
+`brand/`. La regla de publicación en el repositorio de marcas de Core sigue pendiente.
 
 ## Desarrollo y validaciones
 

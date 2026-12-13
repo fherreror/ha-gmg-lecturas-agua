@@ -3,6 +3,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .billing import DOMAIN
+from .coordinator import GMGConfigEntry
 from .naming import labels as display_labels
 
 
@@ -26,10 +27,10 @@ class Entity(CoordinatorEntity):
         return self.k in self.coordinator.values
 
 
-def register(hass, entry, add, cls, labels):
+def register(hass, entry: GMGConfigEntry, add, cls, labels):
     c = entry.runtime_data
     registry = dr.async_get(hass)
-    known = {}
+    known: dict[str, str] = {}
 
     @callback
     def update():

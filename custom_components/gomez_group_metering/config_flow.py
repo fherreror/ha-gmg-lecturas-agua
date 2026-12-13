@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import ApiError, AuthError, Client, PasswordExpired, RateLimited
 from .billing import DOMAIN, key
+from .coordinator import handoff
 from .naming import labels
 
 
@@ -74,7 +75,8 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(key(client.account))
                 if reauth:
-                    self._abort_if_unique_id_mismatch()
+                    self._abort_if_unique_id_mismatch(reason="wrong_account")
+                    handoff(self.hass, key(client.account), client)
                     return self.async_update_reload_and_abort(
                         self._get_reauth_entry(), data_updates=data
                     )
@@ -95,9 +97,7 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_settings(self, user_input=None):
         if user_input and valid(user_input):
-            self.hass.data.setdefault(DOMAIN, {})[key(self.client.account)] = (
-                self.client
-            )
+            handoff(self.hass, key(self.client.account), self.client)
             return self.async_create_entry(
                 title="Gómez Group Metering", data=self.credentials, options=user_input
             )
@@ -120,10 +120,18 @@ def parse_amounts(data):
 
 class Options(config_entries.OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
+        if self.config_entry.state != config_entries.ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
         steps = ["settings", "tariff"]
         if self.config_entry.options.get("rates"):
             steps.extend(["edit_tariff", "delete_tariff"])
         return self.async_show_menu(step_id="init", menu_options=steps)
+
+    def finish(self, options):
+        entry = self.config_entry
+        if options != entry.options:
+            handoff(self.hass, entry.unique_id, entry.runtime_data.client)
+        return self.async_create_entry(title="", data=options)
 
     def choices(self, water=False):
         c = self.config_entry.runtime_data
@@ -149,7 +157,7 @@ class Options(config_entries.OptionsFlowWithReload):
                 user_input.pop("since", None)
         if user_input and valid(user_input):
             opts.pop("since", None)
-            return self.async_create_entry(title="", data={**opts, **user_input})
+            return self.finish({**opts, **user_input})
         choices = self.choices()
         for g in opts.get("groups", []):
             choices.setdefault(g, g[:6])
@@ -183,7 +191,7 @@ class Options(config_entries.OptionsFlowWithReload):
             amounts = parse_amounts(user_input)
             if amounts is not None:
                 rates.setdefault(g, {})[d] = amounts
-                return self.async_create_entry(title="", data={**opts, "rates": rates})
+                return self.finish({**opts, "rates": rates})
         history = "\n".join(
             f"{choices.get(g, g[:6])} · {d} · {p} €/m³ · {f} €/mes"
             for g, v in rates.items()
@@ -296,4 +304,4 @@ class Options(config_entries.OptionsFlowWithReload):
             schedule[day] = amounts
         if schedule:
             rates[self.group] = schedule
-        return self.async_create_entry(title="", data={**opts, "rates": rates})
+        return self.finish({**opts, "rates": rates})

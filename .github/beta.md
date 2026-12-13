@@ -1,20 +1,17 @@
-# Gómez Group Metering · Beta 3
+# Gómez Group Metering · Beta 4
 
-Requiere Home Assistant Core 2026.12.2 o posterior. Descarga la actualización en Marketplace y reinicia Home Assistant.
-Conserva tu entrada actual. La actualización por sí sola mantiene todas las tarifas.
+Requiere Home Assistant Core 2026.12.2 o posterior. Actualiza en Marketplace y reinicia. Conserva tu entrada actual.
 
-- En **Configurar → Editar una tarifa**, selecciona una tarifa para cambiar la fecha, el precio o la cuota.
-- **Eliminar una tarifa** requiere confirmación. Si existe una tarifa anterior se prolonga su vigencia.
-- Al importar, se retiran los costes de los días que se queden sin tarifa. Se conservan las lecturas de agua.
-- Para dividir un periodo sin dejar huecos, añade primero la segunda fecha y luego corrige la primera.
+- El arranque valida la cuenta en un máximo de ocho segundos. Si el portal falla, Home Assistant reintentará la carga. Las entidades pueden estar temporalmente sin servicio.
+- La descarga del histórico sigue en segundo plano. No cambian los identificadores, las tarifas ni la programación diaria.
+- Los formularios incluyen ayuda en español e inglés. La guía explica cómo quitar una cuenta y qué datos se conservan.
 
-[Guía en español](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.3/README.es.md)
+[Guía en español](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.4/README.es.md)
 
 ## English
 
-Requires Home Assistant Core 2026.12.2 or newer. Update in Marketplace and restart. Keep your existing entry.
-Edit saved dates and amounts or confirm deletion under **Configure**. A previous rate continues where applicable.
-Imports remove charges for days with no remaining tariff and preserve water readings.
-To split a period, add the later rate before correcting the earlier one.
+Requires Home Assistant Core 2026.12.2 or newer. Update in Marketplace and restart with the existing entry.
+Account validation at startup has an eight-second timeout. Temporary failures trigger setup retries and may delay entity availability.
+Downloads remain in the background. IDs, tariffs and daily scheduling are unchanged. Forms and removal instructions are available in both languages.
 
-[English guide](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.3/README.md)
+[English guide](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.4/README.md)

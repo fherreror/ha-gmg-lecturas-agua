@@ -1,5 +1,6 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity
 
+from .coordinator import GMGConfigEntry
 from .entity import Entity, register
 
 
@@ -16,7 +17,7 @@ class Flag(Entity, BinarySensorEntity):
         )
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(hass, entry: GMGConfigEntry, async_add_entities):
     register(
         hass,
         entry,
