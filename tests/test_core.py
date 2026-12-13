@@ -7,7 +7,7 @@ from homeassistant import bootstrap, config_entries, loader
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-from custom_components.gomez_group_metering.billing import DOMAIN
+from custom_components.gomez_group_metering.billing import DOMAIN, key
 from custom_components.gomez_group_metering.models import Meter, Reading, Series
 
 
@@ -72,6 +72,7 @@ async def test_setup(tmp_path):
                 },
             )
             entry = r["result"]
+            assert entry.unique_id == key(13)
         await hass.async_block_till_done()
         assert entry.state == config_entries.ConfigEntryState.LOADED
         assert entry.runtime_data.data

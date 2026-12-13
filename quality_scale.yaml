@@ -1,0 +1,35 @@
+---
+# Marketplace self-assessment only. No official Core tier is declared.
+# https://contributors.home-assistant.io/core/quality-scale/rules/
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: Only standard button entities are exposed. No domain actions.
+  appropriate-polling: done  # One daily check. The clock changes its time only.
+  brands: todo  # Local brand assets for Marketplace. Core requires home-assistant/brands.
+  common-modules: done  # coordinator.py and entity.py
+  config-flow: done  # Selectors, validation and descriptions in both languages.
+  config-flow-test-coverage: done  # Enforced by the tests workflow, including branches.
+  dependency-transparency:
+    status: exempt
+    comment: No additional packages in the manifest. The client ships in api.py.
+  docs-actions:
+    status: exempt
+    comment: No integration-specific actions. Both standard buttons are documented.
+  docs-conditions:
+    status: exempt
+    comment: No integration-specific automation conditions.
+  docs-high-level-description: done  # README.md and README.es.md
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: No integration-specific automation triggers.
+  entity-event-setup: done  # CoordinatorEntity manages subscriptions and entry unload removes platform listeners.
+  entity-unique-id: done  # entity.py combines the account-scoped key and label.
+  has-entity-name: done
+  runtime-data: done  # GMGConfigEntry stores the coordinator for the loaded entry.
+  test-before-configure: done  # Login and account ID checked before creation.
+  test-before-setup: done  # Bounded authentication and explicit retry or reauth.
+  unique-config-entry: done  # Duplicate account and mismatched reauth tests.

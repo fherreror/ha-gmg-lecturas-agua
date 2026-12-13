@@ -1,7 +1,9 @@
 """Explicit allowlist only."""
 
+from .coordinator import GMGConfigEntry
 
-async def async_get_config_entry_diagnostics(hass, entry):
+
+async def async_get_config_entry_diagnostics(hass, entry: GMGConfigEntry):
     c = entry.runtime_data
     return {
         "meters": len(c.data),

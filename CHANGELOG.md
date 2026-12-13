@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Validate the account before startup with a bounded wait, backoff and reauthentication.
+- Reuse the validated client across setup and options, with typed entry runtime data.
+- Explain form fields and removal in Spanish and English.
+- Track Bronze rules locally and enforce full configuration flow line and branch coverage.
+
 ## 0.1.0-beta.3
 
 - Edit saved prices, fees and dates. Confirm deletions and moves that shorten price coverage.

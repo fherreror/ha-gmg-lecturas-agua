@@ -4,8 +4,14 @@ import asyncio
 import logging
 from datetime import date, datetime, time
 from email.utils import parsedate_to_datetime
+from typing import Any
 
-from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
@@ -41,28 +47,69 @@ def retry_seconds(value):
         return 3600
 
 
+type GMGConfigEntry = ConfigEntry[Coordinator]
+
+
+def handoff(hass, account, client):
+    """Pass a validated client once across a flow/reload, never persist it."""
+    pending = hass.data.setdefault(f"{DOMAIN}_pending", {})
+    pending[account] = client
+
+    def expire():
+        if pending.get(account) is client:
+            pending.pop(account)
+
+    hass.loop.call_later(30, expire)
+
+
 class Coordinator(DataUpdateCoordinator):
-    def __init__(self, hass, entry):
+    def __init__(self, hass, entry: GMGConfigEntry):
         super().__init__(
             hass, logging.getLogger(__name__), name=DOMAIN, config_entry=entry
         )
         self.entry = entry
-        self.client = hass.data.setdefault(DOMAIN, {}).pop(
+        self.client = hass.data.get(f"{DOMAIN}_pending", {}).pop(
             entry.unique_id, None
         ) or Client(
             async_get_clientsession(hass),
             entry.data["username"],
             entry.data["password"],
         )
-        self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True)
-        self.state = {}
+        self.store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True
+        )
+        self.state: dict[str, Any] = {}
         self.lock = asyncio.Lock()
         self.full = False
-        self.values = {}
-        self.devices = {}
+        self.values: dict[str, dict[str, Any]] = {}
+        self.devices: dict[str, str] = {}
+
+    async def check_account(self):
+        """Check authentication before scheduling work, reusing valid tokens."""
+        now = dt_util.now().timestamp()
+        if self.state.get("limited_until", 0) > now:
+            raise ConfigEntryNotReady("Waiting for the provider rate limit")
+        try:
+            async with asyncio.timeout(8):
+                await self.client._authorize()
+        except AuthError as err:
+            raise ConfigEntryAuthFailed("Authentication required") from err
+        except RateLimited as err:
+            self.state["limited_until"] = dt_util.now().timestamp() + retry_seconds(
+                err.retry_after
+            )
+            await self.store.async_save(self.state)
+            raise ConfigEntryNotReady("Provider rate limited") from err
+        except (ApiError, TimeoutError) as err:
+            raise ConfigEntryNotReady("Provider temporarily unavailable") from err
+        if self.client.account is None:
+            raise ConfigEntryNotReady("Missing provider account")
+        if key(self.client.account) != self.entry.unique_id:
+            raise ConfigEntryAuthFailed("Account mismatch")
 
     async def start(self):
         self.state = await self.store.async_load() or {}
+        await self.check_account()
         self.async_set_updated_data(self.state.get("meters", {}))
         self.derive()
         now = dt_util.now()
@@ -232,6 +279,7 @@ class Coordinator(DataUpdateCoordinator):
             self.state["next_allowed"] = dt_util.now().timestamp() + retry_seconds(
                 err.retry_after
             )
+            self.state["limited_until"] = self.state["next_allowed"]
             raise UpdateFailed("Rate limited") from err
         except (ApiError, TimeoutError) as err:
             raise UpdateFailed("Provider unavailable or invalid response") from err

@@ -1,5 +1,6 @@
 from homeassistant.components.button import ButtonEntity
 
+from .coordinator import GMGConfigEntry
 from .entity import Entity, register
 
 
@@ -11,7 +12,7 @@ class Button(Entity, ButtonEntity):
         await self.coordinator.sync(full=self.label == "history", manual=True)
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(hass, entry: GMGConfigEntry, async_add_entities):
     register(
         hass, entry, async_add_entities, Button, {"account": ["update", "history"]}
     )

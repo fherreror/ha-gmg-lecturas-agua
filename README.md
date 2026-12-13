@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.3 · Home Assistant Core 2026.12.2 or later · UI setup
+0.1.0-beta.4 · Home Assistant Core 2026.12.2 or later · UI setup
 
 The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
@@ -32,7 +32,7 @@ annual usage and costs in Energy. Heating, other supplies and hourly readings st
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. Select version `0.1.0-beta.3`, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.4`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
 
 If the version is missing, look for prereleases in the repository download selector in Marketplace.
@@ -95,7 +95,10 @@ With statistics enabled, saving a tariff recalculates costs from cached readings
 | Synchronize history | Fetch the configured range again in blocks of up to 200 days per meter, with two seconds between blocks. |
 
 Both actions share a lock and a minimum five-minute cooldown. A provider rate limit can extend the wait.
-The cache restores data after restarts. A missed scheduled update triggers a catch-up attempt.
+Startup checks the account with an eight-second timeout and reuses a valid session from setup.
+Home Assistant retries temporary connection failures and asks for reauthentication if credentials expire.
+Entities may be unavailable until validation succeeds. Recorder history is preserved.
+After validation the integration restores cached data and starts any required downloads in the background. A missed scheduled update triggers a catch-up attempt.
 There is no hourly polling. Supported meters fetch at most the latest available day before today for hourly data.
 
 ## Water tariffs
@@ -297,6 +300,19 @@ Monthly and annual totals cover retrieved dates only. Billing readings can have 
 Credentials live in the config entry. Protect local storage and backups.
 Removing the entry clears the integration cache and preserves Recorder statistics.
 Diagnostics contain counts and status flags. Never post credentials, bills, addresses or raw API responses.
+
+## Removal
+
+1. To pause daily downloads while keeping the account, turn off **Daily update** in **Synchronization**.
+2. To remove an account, open **Settings → Devices & services → Gómez Group Metering**. Use **Delete** in the entry menu and confirm. This removes its local credentials, tariffs and cache. The provider account stays intact.
+3. Imported statistics remain in Recorder. Review Energy sources and dashboard cards if you want to stop displaying them. Removing a dashboard source preserves its history.
+4. Once all accounts are removed, you can remove the downloaded repository in Marketplace and restart Home Assistant.
+
+## Quality tracking
+
+The [Bronze self-assessment](quality_scale.yaml) follows the [Home Assistant rules](https://contributors.home-assistant.io/core/quality-scale/rules/).
+GMG is a custom Marketplace integration without an official tier. Brand artwork ships in the local `brand/` folder.
+Publication in the Core brands repository is still pending.
 
 ## Development and checks
 
