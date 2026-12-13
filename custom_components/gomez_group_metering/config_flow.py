@@ -1,10 +1,13 @@
 """Account, sync preferences and dated tariffs."""
 
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
 import probatio as vol
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import selector as sel
@@ -13,11 +16,13 @@ from homeassistant.util import dt as dt_util
 
 from .api import ApiError, AuthError, Client, PasswordExpired, RateLimited
 from .billing import DOMAIN, key
-from .coordinator import handoff
+from .coordinator import GMGConfigEntry, handoff
 from .naming import labels
 
+type Form = dict[str, Any]
 
-def preferences(o):
+
+def preferences(o: Mapping[str, Any]) -> dict[Any, Any]:
     return {
         vol.Required("automatic", default=o.get("automatic", True)): bool,
         vol.Required("clock", default=o.get("clock", "05:30:00")): sel.TimeSelector(),
@@ -31,7 +36,7 @@ def preferences(o):
     }
 
 
-def valid(data):
+def valid(data: Form) -> bool:
     now = dt_util.now().date()
     return (
         not data.get("since")
@@ -44,22 +49,28 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry):
+    def async_get_options_flow(config_entry: GMGConfigEntry) -> Options:
         return Options()
 
-    async def async_step_reauth(self, entry_data):
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
         return await self.async_step_reauth_confirm()
 
-    async def async_step_reauth_confirm(self, user_input=None):
+    async def async_step_reauth_confirm(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         return await self.login(user_input, "reauth_confirm")
 
-    async def async_step_user(self, user_input=None):
+    async def async_step_user(self, user_input: Form | None = None) -> ConfigFlowResult:
         return await self.login(user_input, "user")
 
-    async def async_step_reconfigure(self, user_input=None):
+    async def async_step_reconfigure(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         return await self.login(user_input, "reconfigure")
 
-    async def login(self, data, step):
+    async def login(self, data: Form | None, step: str) -> ConfigFlowResult:
         errors = {}
         if data:
             client = Client(async_get_clientsession(self.hass), **data)
@@ -101,7 +112,9 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_settings(self, user_input=None):
+    async def async_step_settings(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         if user_input and valid(user_input):
             handoff(self.hass, key(self.client.account), self.client)
             return self.async_create_entry(
@@ -114,7 +127,7 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
 
-def parse_amounts(data):
+def parse_amounts(data: Form) -> list[str] | None:
     try:
         values = [Decimal(data[k].replace(",", ".")) for k in ("price", "fixed")]
     except InvalidOperation:
@@ -125,7 +138,10 @@ def parse_amounts(data):
 
 
 class Options(config_entries.OptionsFlowWithReload):
-    async def async_step_init(self, user_input=None):
+    config_entry: GMGConfigEntry
+    replacement: tuple[str, list[str]] | None
+
+    async def async_step_init(self, user_input: Form | None = None) -> ConfigFlowResult:
         if self.config_entry.state != config_entries.ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
         steps = ["settings", "tariff"]
@@ -133,13 +149,13 @@ class Options(config_entries.OptionsFlowWithReload):
             steps.extend(["edit_tariff", "delete_tariff"])
         return self.async_show_menu(step_id="init", menu_options=steps)
 
-    def finish(self, options):
+    def finish(self, options: Form) -> ConfigFlowResult:
         entry = self.config_entry
         if options != entry.options:
             handoff(self.hass, entry.unique_id, entry.runtime_data.client)
         return self.async_create_entry(title="", data=options)
 
-    def choices(self, water=False):
+    def choices(self, water: bool = False) -> dict[str, str]:
         c = self.config_entry.runtime_data
         catalog = c.state.get("catalog", {}) | {
             m["group"]: m["name"] for m in c.data.values()
@@ -155,7 +171,9 @@ class Options(config_entries.OptionsFlowWithReload):
             result[k] = (device.name_by_user if device else None) or title
         return result
 
-    async def async_step_settings(self, user_input=None):
+    async def async_step_settings(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         opts = dict(self.config_entry.options)
         if user_input:
             user_input = dict(user_input)
@@ -175,7 +193,10 @@ class Options(config_entries.OptionsFlowWithReload):
                 sel.SelectSelector(
                     sel.SelectSelectorConfig(
                         multiple=True,
-                        options=[{"value": k, "label": v} for k, v in choices.items()],
+                        options=[
+                            sel.SelectOptionDict(value=k, label=v)
+                            for k, v in choices.items()
+                        ],
                     )
                 )
             )
@@ -185,7 +206,9 @@ class Options(config_entries.OptionsFlowWithReload):
             errors={"base": "invalid_date"} if user_input else {},
         )
 
-    async def async_step_tariff(self, user_input=None):
+    async def async_step_tariff(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         choices = self.choices(True)
         if not choices:
             return self.async_abort(reason="no_water")
@@ -217,13 +240,17 @@ class Options(config_entries.OptionsFlowWithReload):
             errors={"base": "invalid_rate"} if user_input else {},
         )
 
-    async def async_step_edit_tariff(self, user_input=None):
+    async def async_step_edit_tariff(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         return await self.pick_tariff("edit_tariff", user_input)
 
-    async def async_step_delete_tariff(self, user_input=None):
+    async def async_step_delete_tariff(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         return await self.pick_tariff("delete_tariff", user_input)
 
-    async def pick_tariff(self, step, data):
+    async def pick_tariff(self, step: str, data: Form | None) -> ConfigFlowResult:
         if data is None:
             self.saved_rates = self.config_entry.options["rates"]
             self.saved_labels = self.choices(True)
@@ -247,7 +274,9 @@ class Options(config_entries.OptionsFlowWithReload):
             return await self.async_step_confirm_tariff()
         return await self.async_step_change_tariff()
 
-    async def async_step_change_tariff(self, user_input=None):
+    async def async_step_change_tariff(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         schedule = self.saved_rates[self.group]
         price, fixed = schedule[self.day]
         errors = {}
@@ -276,7 +305,9 @@ class Options(config_entries.OptionsFlowWithReload):
             errors=errors,
         )
 
-    async def async_step_confirm_tariff(self, user_input=None):
+    async def async_step_confirm_tariff(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         if user_input is not None:
             if not user_input["confirm"]:
                 return self.async_abort(reason="cancelled")
@@ -293,10 +324,12 @@ class Options(config_entries.OptionsFlowWithReload):
             data_schema=vol.Schema({vol.Required("confirm", default=False): bool}),
         )
 
-    async def async_step_confirm_move(self, user_input=None):
+    async def async_step_confirm_move(
+        self, user_input: Form | None = None
+    ) -> ConfigFlowResult:
         return await self.async_step_confirm_tariff(user_input)
 
-    def save_tariff(self):
+    def save_tariff(self) -> ConfigFlowResult:
         opts = dict(self.config_entry.options)
         if opts.get("rates") != self.saved_rates or self.group not in self.choices(
             True

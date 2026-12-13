@@ -178,7 +178,7 @@ async def test_options_recover(home):
 async def test_setup_errors(exc, account, expected):
     c = MagicMock()
     c.state = {}
-    c.entry.unique_id = key(13)
+    c.account = key(13)
     c.client.account = account
     c.client._authorize = AsyncMock(side_effect=exc)
     with pytest.raises(expected):

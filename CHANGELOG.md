@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.7
+
+- Suggest three decimal places for water volumes in m³ while preserving manual display choices.
+- Type the bundled client, coordinator, cache, entities, flows and statistics. Enforce strict mypy in CI.
+- Test session reuse, display precision across reloads, missing identity and multi-rate billing.
+
 ## 0.1.0-beta.6
 
 - Reconfigure credentials for the same account and allow manual removal of retired devices.

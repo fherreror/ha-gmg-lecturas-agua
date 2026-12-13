@@ -72,3 +72,8 @@ rules:
   reconfiguration-flow: done  # Original identity required.
   repair-issues: done  # Statistics enabled without Recorder.
   stale-devices: done  # Manual retirement after a successful live inventory.
+
+  # Platinum, assessed locally for the custom component.
+  async-dependency: done  # Async aiohttp transport in api.py.
+  inject-websession: done  # Session managed by HA in config flow and coordinator.
+  strict-typing: done  # Local mypy --strict and py.typed. Core registration requires upstream inclusion.

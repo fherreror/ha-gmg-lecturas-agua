@@ -1,21 +1,19 @@
-# Gómez Group Metering · Beta 6
+# Gómez Group Metering · Beta 7
 
-Requiere Home Assistant Core 2026.12.2 o posterior. Actualiza en Marketplace y reinicia. Conserva tu entrada actual y el histórico.
+Requiere Home Assistant Core 2026.12.2 o posterior. Actualiza en Marketplace y reinicia con tu entrada actual.
 
-- **Reconfigurar** permite cambiar credenciales de la misma cuenta. Puedes retirar manualmente contadores antiguos tras una actualización correcta.
-- Los datos de estado se agrupan en Diagnóstico. En nuevas instalaciones, el tipo de lectura y la compatibilidad horaria son opcionales.
-- El número de serie aparece en la ficha si el portal lo facilita. Ocúltalo antes de compartir capturas.
-- Se incluyen iconos, errores traducidos y un aviso en Reparaciones si las estadísticas están activadas sin Recorder.
+- Las lecturas y los consumos de agua en m³ sugieren tres decimales. La precisión manual tiene prioridad.
+- Los importes en euros mantienen dos decimales. Se conservan las tarifas, el histórico y la consulta diaria.
+- Las pruebas comprueban la sesión HTTP compartida y la precisión al recargar. GitHub Actions verifica el tipado estricto.
 
-[Guía en español](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.6/README.es.md)
+[Guía en español](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.7/README.es.md)
 
 ## English
 
-Requires Home Assistant Core 2026.12.2 or newer. Update in Marketplace and restart. Keep your existing entry and history.
+Requires Home Assistant Core 2026.12.2 or newer. Update in Marketplace and restart with the existing entry.
 
-- **Reconfigure** updates credentials for the same account. Retired meters can be removed manually after a successful refresh.
-- Status entities appear under Diagnostic. Reading type and hourly capability are opt-in for new installations.
-- The device page displays the meter serial if available. Hide it in screenshots.
-- Includes icons, translated exceptions and a Repairs warning if statistics are enabled without Recorder.
+- Water readings and usage in m³ suggest three decimal places. Manual precision takes priority.
+- Amounts in euros keep two decimals. Rates, history and daily scheduling are preserved.
+- Tests cover shared HTTP sessions and precision after reload. GitHub Actions enforces strict typing.
 
-[English guide](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.6/README.md)
+[English guide](https://github.com/fherreror/ha-gmg-lecturas-agua/blob/0.1.0-beta.7/README.md)

@@ -1,15 +1,18 @@
 """Presentation labels independent of registry and Recorder identities."""
 
 from collections import defaultdict
+from typing import Literal
 
 
-def labels(names, role, language):
+def labels(
+    names: dict[str, str], role: Literal["billing", "meter"], language: str
+) -> dict[str, str]:
     spanish = language.split("-")[0] == "es"
     suffix = {
         "billing": "Facturación" if spanish else "Billing",
         "meter": "Contador" if spanish else "Meter",
     }[role]
-    groups = defaultdict(list)
+    groups: defaultdict[str, list[str]] = defaultdict(list)
     for identifier, name in names.items():
         name = name.strip()
         if name.casefold() in {"agua fria", "agua fría"}:

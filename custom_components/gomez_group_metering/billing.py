@@ -1,27 +1,30 @@
 """Pure calculations. Monetary rounding only at presentation."""
 
 from calendar import monthrange
+from collections.abc import Iterator
 from datetime import date, timedelta
 from decimal import Decimal as D
 from hashlib import sha256
+
+from .models import Point, Rows, Snapshot, Tariff, Values
 
 DOMAIN = "gomez_group_metering"
 DAY = timedelta(days=1)
 ZERO = D(0)
 
 
-def key(*parts):
+def key(*parts: object) -> str:
     return sha256(repr(parts).encode()).hexdigest()[:24]
 
 
-def blocks(start, end):
+def blocks(start: date, end: date) -> Iterator[tuple[date, date]]:
     while start <= end:
         finish = min(end, start + 199 * DAY)
         yield start, finish
         start = finish + DAY
 
 
-def tariff(rates, d):
+def tariff(rates: Tariff, d: date) -> tuple[D, D] | None:
     effective = max((k for k in rates if k <= d.isoformat()), default=None)
     if not effective:
         return None
@@ -29,7 +32,7 @@ def tariff(rates, d):
     return D(price), D(fixed)
 
 
-def costs(rates, d, usage):
+def costs(rates: Tariff, d: date, usage: D) -> tuple[D, D] | None:
     rate = tariff(rates, d)
     if not rate:
         return None
@@ -37,7 +40,7 @@ def costs(rates, d, usage):
     return usage * price, fixed / monthrange(d.year, d.month)[1]
 
 
-def series(rows):
+def series(rows: Rows) -> Iterator[Point]:
     """Cumulative measured volume, preserving gaps and true zeroes."""
     total = ZERO
     previous = None
@@ -58,19 +61,21 @@ def series(rows):
         previous = v
 
 
-def invoice(meters, rates, today):
+def invoice(meters: list[Snapshot], rates: Tariff, today: date) -> Values:
     """Only estimate when all meters share a measured baseline and end date."""
-    result = {}
+    result: Values = {}
     rate = tariff(rates, today)
     if rate:
         result.update(price=rate[0], fixed=rate[1])
     starts = {m["billing_date"] for m in meters}
     ends = {m["planned"] for m in meters}
-    if len(starts) != 1 or None in starts:
+    if len(starts) != 1 or (first := starts.pop()) is None:
         return result
-    start = date.fromisoformat(starts.pop())
+    start = date.fromisoformat(first)
     end = (
-        date.fromisoformat(ends.pop()) if len(ends) == 1 and None not in ends else None
+        date.fromisoformat(final)
+        if len(ends) == 1 and (final := ends.pop()) is not None
+        else None
     )
     result.update(start=start, planned=end)
     if end:
@@ -78,13 +83,16 @@ def invoice(meters, rates, today):
     if today < start or (end and end <= start):
         return result
     until = min(today, end or today)
+    prices: dict[date, D] = {}
     priced = True
     fixed = ZERO
     for i in range(1, (until - start).days + 1):
-        charge = costs(rates, start + i * DAY, ZERO)
+        day = start + i * DAY
+        charge = costs(rates, day, D(1))
         if charge is None:
             priced = False
             break
+        prices[day] = charge[0]
         fixed += charge[1]
     if priced:
         result["accrued"] = fixed
@@ -102,7 +110,7 @@ def invoice(meters, rates, today):
                     return result
                 volume += v - previous
                 if priced:
-                    variable += costs(rates, d, v - previous)[0]
+                    variable += prices[d] * (v - previous)
                 previous = v
                 latest = d
         last.add(latest)

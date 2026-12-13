@@ -55,7 +55,7 @@ jobs:
           python-version: "3.14"
       - run: pip install homeassistant==2026.12.2 ruff mypy bandit yamllint
       - run: ruff check . && ruff format --check .
-      - run: mypy custom_components
+      - run: mypy --strict custom_components
       - run: bandit -r custom_components scripts
       - run: yamllint -d relaxed .github
       - run: npx --yes markdownlint-cli2 "**/*.md"
@@ -101,10 +101,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Publish and verify beta 6 only
+      - name: Publish and verify beta 7 only
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: 0.1.0-beta.6
+          TAG: 0.1.0-beta.7
         run: |
           set -euo pipefail
           component=custom_components/gomez_group_metering

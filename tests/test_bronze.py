@@ -25,6 +25,7 @@ def test_bronze_checklist():
     docs-troubleshooting docs-use-cases dynamic-devices entity-category entity-device-class
     entity-disabled-by-default entity-translations exception-translations icon-translations
     reconfiguration-flow repair-issues stale-devices
+    async-dependency inject-websession strict-typing
     """.split()
     )
     for name, value in rules.items():

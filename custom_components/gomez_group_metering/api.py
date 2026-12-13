@@ -5,6 +5,7 @@ import json
 from datetime import date
 from decimal import Decimal
 from time import monotonic
+from typing import Any, cast
 from urllib.parse import quote
 
 import aiohttp
@@ -33,17 +34,17 @@ class TemporaryError(ApiError):
 
 
 class RateLimited(TemporaryError):
-    def __init__(self, retry_after):
+    def __init__(self, retry_after: str | None) -> None:
         self.retry_after = retry_after
         super().__init__("HTTP 429")
 
 
-def require(ok):
+def require(ok: object) -> None:
     if not ok:
         raise ApiError("Unexpected response structure")
 
 
-def number(value):
+def number(value: Any) -> Decimal | None:
     if value is None:
         return None
     require(type(value) in (int, Decimal))
@@ -52,7 +53,7 @@ def number(value):
     return result
 
 
-def day(value):
+def day(value: Any) -> date | None:
     if value is None:
         return None
     try:
@@ -61,24 +62,33 @@ def day(value):
         raise ApiError("Invalid date") from None
 
 
-def records(data):
+def records(data: Any) -> list[dict[str, Any]]:
     require(isinstance(data, list) and all(isinstance(x, dict) for x in data))
-    return data
+    return cast(list[dict[str, Any]], data)
 
 
 class Client:
-    def __init__(self, session: aiohttp.ClientSession, username: str, password: str):
+    def __init__(
+        self, session: aiohttp.ClientSession, username: str, password: str
+    ) -> None:
         self._session = session
         self._login = dict(
             username=username.strip(), password=password.strip(), appId=APP
         )
         self._lock = asyncio.Lock()
-        self._tokens = None
-        self._brand = None
+        self._tokens: Tokens | None = None
+        self._brand: str | None = None
         self._meters: set[Meter] = set()
-        self.account = None
+        self.account: int | None = None
 
-    async def _request(self, path, *, token=None, body=None, params=None):
+    async def _request(
+        self,
+        path: str,
+        *,
+        token: Tokens | None = None,
+        body: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+    ) -> Any:
         headers = {
             "X-App-Origin": APP,
             "X-GGM-Origin-Channel": "WEB",
@@ -115,7 +125,7 @@ class Client:
         require(isinstance(result, dict) and "data" in result)
         return result["data"]
 
-    async def _authorize(self, rejected=None):
+    async def _authorize(self, rejected: Tokens | None = None) -> Tokens:
         async with self._lock:
             old = self._tokens
             if old and old is not rejected and monotonic() < old.expires - 300:
@@ -158,7 +168,7 @@ class Client:
             )
             return self._tokens
 
-    async def _get(self, path, params=None):
+    async def _get(self, path: str, params: dict[str, str] | None = None) -> Any:
         token = await self._authorize()
         try:
             return await self._request(path, token=token, params=params)
@@ -170,11 +180,15 @@ class Client:
         found = []
         for tenant in records(await self._get("/tenant/list")):
             tid = tenant.get("tenantId")
-            require(isinstance(tid, str) and tid not in ("", ".", ".."))
+            if not isinstance(tid, str) or tid in ("", ".", ".."):
+                raise ApiError("Invalid property")
             path = "/tenant/" + quote(tid, safe="") + "/supplies"
             for supply in records(await self._get(path)):
                 sid = supply.get("supplyTypeId")
-                require(type(sid) is int and isinstance(supply.get("supplyName"), str))
+                if type(sid) is not int or not isinstance(
+                    supply.get("supplyName"), str
+                ):
+                    raise ApiError("Invalid supply")
                 for row in records(await self._get(f"{path}/{sid}/meters")):
                     require(type(row.get("meterId")) is int)
                     found.append(
@@ -218,10 +232,16 @@ class Client:
         )
         require(isinstance(data.get("consumptionUnits"), str))
         require(type(data.get("hasEstimatedConsumptions")) is bool)
-        rows = {}
+        rows: dict[date, Reading] = {}
         for row in records(data.get("consumptions")):
             d = day(row.get("consumptionDate"))
-            require(d and start <= d <= end and d not in rows and "readingValue" in row)
+            if (
+                d is None
+                or not start <= d <= end
+                or d in rows
+                or "readingValue" not in row
+            ):
+                raise ApiError("Unexpected response structure")
             value = number(row["readingValue"])
             usage = None if value is None else number(row.get("consumptionValue"))
             rows[d] = Reading(d, value, usage, row.get("readingType"))
@@ -231,7 +251,9 @@ class Client:
             tuple(rows[d] for d in sorted(rows)),
         )
 
-    async def hourly(self, meter: Meter, when: date):
+    async def hourly(
+        self, meter: Meter, when: date
+    ) -> list[tuple[str, Decimal, Decimal | None]]:
         """One selected day. Preserve provider time labels until timezone is verified."""
         if meter not in self._meters or not meter.hourly:
             raise ValueError("Hourly readings unavailable")

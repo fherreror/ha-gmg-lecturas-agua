@@ -231,3 +231,16 @@ class TestClient(IsolatedAsyncioTestCase):
         ]
         await self.client._authorize()
         self.assertIsNone(self.client.account)
+
+    async def test_invalid_supply(self):
+        self.request.side_effect = self.discovery[:3] + [
+            reply([{"supplyTypeId": None}])
+        ]
+        with self.assertRaises(ApiError):
+            await self.client.discover()
+        self.assertEqual(self.request.call_count, 4)
+
+    async def test_invalid_payload(self):
+        self.request.side_effect = [reply({})]
+        with self.assertRaises(ApiError):
+            await self.client.discover()

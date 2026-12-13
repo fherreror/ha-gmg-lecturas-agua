@@ -2,12 +2,13 @@
 
 import asyncio
 import logging
+from collections.abc import Mapping
 from datetime import date, datetime, time
 from email.utils import parsedate_to_datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
@@ -28,28 +29,33 @@ from homeassistant.util import dt as dt_util
 
 from .api import ApiError, AuthError, Client, RateLimited, TemporaryError
 from .billing import DAY, DOMAIN, blocks, invoice, key, series
+from .models import Cache, Inventory, Meter, Rows, Snapshot, Values
+
+if TYPE_CHECKING:
+    from .statistics import Batches
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def identity(account, m):
+def identity(account: str, m: Meter) -> tuple[str, str]:
     group = key(account, m.tenant, m.supply)
     return group, key(group, m.identifier)
 
 
-def schedule(now, options):
+def schedule(now: datetime, options: Mapping[str, Any]) -> datetime:
     clock = time.fromisoformat(options.get("clock", "05:30"))
     target = datetime.combine(now.date(), clock, now.tzinfo)
     return target if target > now else target + DAY
 
 
-def retry_seconds(value):
+def retry_seconds(value: str | None) -> int:
     try:
         if str(value).isdigit():
-            return max(300, int(value))
+            return max(300, int(str(value)))
         return max(
             300,
-            int((parsedate_to_datetime(value) - dt_util.utcnow()).total_seconds()) + 1,
+            int((parsedate_to_datetime(str(value)) - dt_util.utcnow()).total_seconds())
+            + 1,
         )
     except ValueError, TypeError, OverflowError, AttributeError:
         return 3600
@@ -58,42 +64,48 @@ def retry_seconds(value):
 type GMGConfigEntry = ConfigEntry[Coordinator]
 
 
-def handoff(hass, account, client):
+def handoff(hass: HomeAssistant, account: str | None, client: Client) -> None:
     """Pass a validated client once across a flow/reload, never persist it."""
     pending = hass.data.setdefault(f"{DOMAIN}_pending", {})
     pending[account] = client
 
-    def expire():
+    def expire() -> None:
         if pending.get(account) is client:
             pending.pop(account)
 
     hass.loop.call_later(30, expire)
 
 
-class Coordinator(DataUpdateCoordinator):
-    def __init__(self, hass, entry: GMGConfigEntry):
+class Coordinator(DataUpdateCoordinator[Inventory]):
+    def __init__(self, hass: HomeAssistant, entry: GMGConfigEntry) -> None:
         super().__init__(
             hass, logging.getLogger(__name__), name=DOMAIN, config_entry=entry
         )
         self.entry = entry
-        self.client = hass.data.get(f"{DOMAIN}_pending", {}).pop(
+        if not entry.unique_id:
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="account"
+            )
+        self.account = entry.unique_id
+        self.batches: Batches = {}
+        self.client: Client = hass.data.get(f"{DOMAIN}_pending", {}).pop(
             entry.unique_id, None
         ) or Client(
             async_get_clientsession(hass),
             entry.data["username"],
             entry.data["password"],
         )
-        self.store: Store[dict[str, Any]] = Store(
+        self.store: Store[Cache] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True
         )
-        self.state: dict[str, Any] = {}
+        self.state: Cache = {}
         self.lock = asyncio.Lock()
         self.full = False
-        self.values: dict[str, dict[str, Any]] = {}
+        self.values: dict[str, Values] = {}
         self.present: set[str] = set()
         self.devices: dict[str, str] = {}
 
-    async def check_account(self):
+    async def check_account(self) -> None:
         """Check authentication before scheduling work, reusing valid tokens."""
         now = dt_util.now().timestamp()
         if self.state.get("limited_until", 0) > now:
@@ -123,12 +135,12 @@ class Coordinator(DataUpdateCoordinator):
             raise ConfigEntryNotReady(
                 translation_domain=DOMAIN, translation_key="invalid"
             )
-        if key(self.client.account) != self.entry.unique_id:
+        if key(self.client.account) != self.account:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="account"
             )
 
-    async def start(self):
+    async def start(self) -> None:
         self.state = await self.store.async_load() or {}
         await self.check_account()
         self.async_set_updated_data(self.state.get("meters", {}))
@@ -171,7 +183,7 @@ class Coordinator(DataUpdateCoordinator):
             await self.store.async_save(self.state)
 
     @callback
-    def check_recorder(self, hass):
+    def check_recorder(self, hass: HomeAssistant) -> None:
         """Check only after startup, when Recorder has had time to load."""
         issue = f"recorder_{self.entry.entry_id}"
         if (
@@ -190,21 +202,21 @@ class Coordinator(DataUpdateCoordinator):
         else:
             ir.async_delete_issue(hass, DOMAIN, issue)
 
-    async def midnight(self, now):
+    async def midnight(self, now: datetime) -> None:
         self.derive()
         self.async_update_listeners()
 
-    async def scheduled(self, now):
+    async def scheduled(self, now: datetime) -> None:
         if self.entry.options.get("automatic", True):
             await self.run_sync()
 
-    async def run_sync(self, full=False, manual=False):
+    async def run_sync(self, full: bool = False, manual: bool = False) -> None:
         """Keep scheduled and button requests tied to the entry lifetime."""
         await self.entry.async_create_background_task(
             self.hass, self.sync(full=full, manual=manual), "GMG sync"
         )
 
-    def history_log(self, es, en, level=logging.INFO):
+    def history_log(self, es: str, en: str, level: int = logging.INFO) -> None:
         message = es if self.hass.config.language.startswith("es") else en
         _LOGGER.log(level, "GMG · %s", message)
         if "logbook" in self.hass.config.components:
@@ -212,7 +224,7 @@ class Coordinator(DataUpdateCoordinator):
 
             async_log_entry(self.hass, "GMG", message, domain=DOMAIN)
 
-    async def sync(self, full=False, manual=False):
+    async def sync(self, full: bool = False, manual: bool = False) -> None:
         if (
             self.lock.locked()
             or self.state.get("next_allowed", 0) > dt_util.now().timestamp()
@@ -270,7 +282,7 @@ class Coordinator(DataUpdateCoordinator):
                 self.full = False
                 self.batches = {}
 
-    async def check_history(self):
+    async def check_history(self) -> None:
         if not self.entry.options.get("statistics", False):
             self.history_log(
                 "Histórico actualizado en caché. Importación de estadísticas desactivada.",
@@ -302,7 +314,7 @@ class Coordinator(DataUpdateCoordinator):
             f"History import successful. Verified {count} rows across {n} series ({start} – {end}).",
         )
 
-    def publish(self):
+    def publish(self) -> None:
         if "recorder" in self.hass.config.components and self.entry.options.get(
             "statistics", False
         ):
@@ -330,7 +342,7 @@ class Coordinator(DataUpdateCoordinator):
                         published[group] = schedule
             self.state["rates"] = published
 
-    async def _async_update_data(self):
+    async def _async_update_data(self) -> Inventory:
         try:
             fresh = await self.download()
         except AuthError as err:
@@ -354,20 +366,22 @@ class Coordinator(DataUpdateCoordinator):
                 translation_domain=DOMAIN, translation_key="invalid"
             ) from err
         self.state.update(
-            groups=self.entry.options.get("groups", []),
-            meters=fresh,
-            last=dt_util.now().timestamp(),
+            Cache(
+                groups=self.entry.options.get("groups", []),
+                meters=fresh,
+                last=dt_util.now().timestamp(),
+            )
         )
         self.derive()
         self.publish()
         return fresh
 
-    async def download(self):
+    async def download(self) -> Inventory:
         today = dt_util.now().date()
         opts = self.entry.options
-        account = self.entry.unique_id
+        account = self.account
         old = {**self.state.get("inactive", {}), **self.state.get("meters", {})}
-        fresh = {}
+        fresh: Inventory = {}
         meters = await self.client.discover()
         if key(self.client.account) != account:
             raise AuthError()
@@ -376,7 +390,7 @@ class Coordinator(DataUpdateCoordinator):
             group, k = identity(account, m)
             if opts.get("groups") and group not in opts["groups"]:
                 continue
-            rows = old.get(k, {}).get("rows", {}).copy()
+            rows: Rows = old[k]["rows"].copy() if k in old else {}
             last = max(
                 (date.fromisoformat(d) for d, r in rows.items() if r[0] is not None),
                 default=None,
@@ -404,7 +418,7 @@ class Coordinator(DataUpdateCoordinator):
                         ]
                     elif ds not in rows:
                         rows[ds] = [None, None, None]
-            hours = old.get(k, {}).get("hours", [])
+            hours = old[k]["hours"] if k in old else []
             if m.hourly:
                 latest = max(
                     (d for d, r in rows.items() if r[0] is not None and d < str(today)),
@@ -424,7 +438,7 @@ class Coordinator(DataUpdateCoordinator):
                 unit.lower().replace("³", "3").replace("^", "").strip() == "m3"
                 and "agua" in m.name.lower()
             )
-            fresh[k] = dict(
+            fresh[k] = Snapshot(
                 group=group,
                 serial=m.serial,
                 name=m.name,
@@ -446,13 +460,13 @@ class Coordinator(DataUpdateCoordinator):
         self.state["inactive"] = {k: v for k, v in old.items() if k not in fresh}
         return fresh
 
-    def derive(self):
+    def derive(self) -> None:
         today = dt_util.now().date()
         cache = self.state.get("meters", {})
         opts = self.entry.options
         last = self.state.get("last")
         self.values = {
-            self.entry.unique_id: dict(
+            self.account: dict(
                 last_sync=dt_util.utc_from_timestamp(last) if last else None,
                 next_sync=schedule(dt_util.now(), opts)
                 if opts.get("automatic", True)
@@ -460,19 +474,24 @@ class Coordinator(DataUpdateCoordinator):
                 count=len(cache),
             )
         }
-        groups = {}
+        groups: dict[str, list[Snapshot]] = {}
         for k, m in cache.items():
             groups.setdefault(m["group"], []).append(m)
             points = list(series(m["rows"]))
-            out = self.values[k] = dict(
+            out: Values = dict(
                 hourly=m["hourly"],
                 billing_value=m["billing_value"],
                 billing_date=date.fromisoformat(m["billing_date"])
                 if m["billing_date"]
                 else None,
             )
-            if m.get("hours") and m["hours"][1]:
-                out["hourly_usage"] = m["hours"][1][-1][2]
+            self.values[k] = out
+            if (
+                m.get("hours")
+                and isinstance(samples := m["hours"][1], list)
+                and samples
+            ):
+                out["hourly_usage"] = samples[-1][2]
             if points:
                 d, v, delta, _ = points[-1]
                 kind = m["rows"][d.isoformat()][2]
