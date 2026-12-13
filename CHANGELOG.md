@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.2
+
+- Document Energy setup, tariff changes and monthly Recorder checks in English and Spanish.
+- Allow clearing a saved start date to resume day-based imports.
+- Distinguish GMG, billing and meter devices. Respect user names in tariff selection.
+- Report manual history sync progress and verify recorded states and sums after import.
+
 ## 0.1.0-beta.1
 
 - Require Core 2026.12.2 and verify the meteorjson replacement during dependency audits.

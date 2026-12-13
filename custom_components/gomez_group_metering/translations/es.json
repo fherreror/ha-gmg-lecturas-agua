@@ -55,6 +55,7 @@
           "statistics": "Importar estadísticas externas de agua y coste",
           "days": "Días de histórico inicial (1–1827)",
           "since": "Fecha inicial opcional que sustituye al número de días",
+          "clear_since": "Borrar la fecha inicial y usar el número de días",
           "groups": "Suministros (vacío incluye todos)"
         }
       },

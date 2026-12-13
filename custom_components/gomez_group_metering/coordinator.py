@@ -15,6 +15,8 @@ from homeassistant.util import dt as dt_util
 from .api import ApiError, AuthError, Client, RateLimited
 from .billing import DAY, DOMAIN, blocks, invoice, key, series
 
+_LOGGER = logging.getLogger(__name__)
+
 
 def identity(account, m):
     group = key(account, m.tenant, m.supply)
@@ -106,11 +108,24 @@ class Coordinator(DataUpdateCoordinator):
         if self.entry.options.get("automatic", True):
             await self.sync()
 
+    def history_log(self, es, en, level=logging.INFO):
+        message = es if self.hass.config.language.startswith("es") else en
+        _LOGGER.log(level, "GMG · %s", message)
+        if "logbook" in self.hass.config.components:
+            from homeassistant.components.logbook import async_log_entry
+
+            async_log_entry(self.hass, "GMG", message, domain=DOMAIN)
+
     async def sync(self, full=False, manual=False):
         if (
             self.lock.locked()
             or self.state.get("next_allowed", 0) > dt_util.now().timestamp()
         ):
+            if full:
+                self.history_log(
+                    "Importación no iniciada. Sincronización en curso o tiempo de espera activo.",
+                    "Import skipped. Synchronization running or cooldown active.",
+                )
             if manual:
                 raise HomeAssistantError(
                     "Synchronization already running or cooling down"
@@ -118,11 +133,67 @@ class Coordinator(DataUpdateCoordinator):
             return
         async with self.lock:
             self.full = full
+            self.batches = {}
             self.state["next_allowed"] = dt_util.now().timestamp() + 300
-            await self.async_refresh()
-            await self.store.async_save(self.state)
-            if manual and not self.last_update_success:
-                raise HomeAssistantError("Synchronization failed")
+            if full:
+                self.history_log(
+                    "Iniciando importación del histórico.", "Starting history import."
+                )
+            try:
+                await self.async_refresh()
+                await self.store.async_save(self.state)
+                if manual and not self.last_update_success:
+                    raise HomeAssistantError("Synchronization failed")
+                if full:
+                    await self.check_history()
+            except asyncio.CancelledError:
+                if full:
+                    self.history_log(
+                        "Importación interrumpida.",
+                        "History import interrupted.",
+                        logging.WARNING,
+                    )
+                raise
+            except Exception as err:
+                if full:
+                    reason = type(self.last_exception or err).__name__
+                    self.history_log(
+                        f"Importación con errores ({reason}).",
+                        f"History import failed ({reason}).",
+                        logging.ERROR,
+                    )
+                raise
+            finally:
+                self.full = False
+                self.batches = {}
+
+    async def check_history(self):
+        if not self.entry.options.get("statistics", False):
+            self.history_log(
+                "Histórico actualizado en caché. Importación de estadísticas desactivada.",
+                "History cached. Statistics import disabled.",
+            )
+            return
+        if "recorder" not in self.hass.config.components:
+            raise HomeAssistantError("Recorder unavailable")
+        if not self.batches:
+            self.history_log(
+                "Sin lecturas válidas de agua para importar.",
+                "No valid water readings to import.",
+                logging.WARNING,
+            )
+            return
+        from .statistics import verify
+
+        try:
+            count, start, end = await verify(self.hass, self.batches)
+        except Exception as err:
+            raise HomeAssistantError("Recorder verification failed") from err
+        n = len(self.batches)
+        self.history_log(
+            f"Importación correcta. {count} registros verificados en {n} series ({start} – {end}).",
+            f"History import successful. Verified {count} rows across {n} series ({start} – {end}).",
+        )
 
     def publish(self):
         if "recorder" in self.hass.config.components and self.entry.options.get(
@@ -130,11 +201,13 @@ class Coordinator(DataUpdateCoordinator):
         ):
             from .statistics import publish
 
-            publish(
+            batches = publish(
                 self.hass,
                 self.state.get("meters", {}),
                 self.entry.options.get("rates", {}),
             )
+            if self.full:
+                self.batches = batches
             self.state["published"] = True
             self.state["rates"] = self.entry.options.get("rates", {})
 

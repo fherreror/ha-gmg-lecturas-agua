@@ -6,12 +6,14 @@ from decimal import Decimal, InvalidOperation
 import probatio as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import selector as sel
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
 from .api import ApiError, AuthError, Client, PasswordExpired, RateLimited
 from .billing import DOMAIN, key
+from .naming import labels
 
 
 def preferences(o):
@@ -111,19 +113,27 @@ class Options(config_entries.OptionsFlowWithReload):
         return self.async_show_menu(step_id="init", menu_options=["settings", "tariff"])
 
     def choices(self, water=False):
-        if not water:
-            catalog = self.config_entry.runtime_data.state.get("catalog", {})
-            if catalog:
-                return {k: v + " · " + k[:6] for k, v in catalog.items()}
-        meters = self.config_entry.runtime_data.data
-        return {
-            m["group"]: m["name"] + " · " + m["group"][:6]
-            for m in meters.values()
-            if m["water"] or not water
+        c = self.config_entry.runtime_data
+        catalog = c.state.get("catalog", {}) | {
+            m["group"]: m["name"] for m in c.data.values()
         }
+        choices = labels(catalog, "billing", self.hass.config.language)
+        water_groups = {m["group"] for m in c.data.values() if m["water"]}
+        registry = dr.async_get(self.hass)
+        result = {}
+        for k, title in choices.items():
+            if water and k not in water_groups:
+                continue
+            device = registry.async_get(c.devices[k]) if k in c.devices else None
+            result[k] = (device.name_by_user if device else None) or title
+        return result
 
     async def async_step_settings(self, user_input=None):
         opts = dict(self.config_entry.options)
+        if user_input:
+            user_input = dict(user_input)
+            if user_input.pop("clear_since", False):
+                user_input.pop("since", None)
         if user_input and valid(user_input):
             opts.pop("since", None)
             return self.async_create_entry(title="", data={**opts, **user_input})
@@ -131,6 +141,8 @@ class Options(config_entries.OptionsFlowWithReload):
         for g in opts.get("groups", []):
             choices.setdefault(g, g[:6])
         fields = preferences(opts)
+        if opts.get("since"):
+            fields[vol.Optional("clear_since", default=False)] = bool
         if choices:
             fields[vol.Optional("groups", default=opts.get("groups", []))] = (
                 sel.SelectSelector(
@@ -167,7 +179,7 @@ class Options(config_entries.OptionsFlowWithReload):
             except InvalidOperation:
                 pass
         history = "\n".join(
-            f"{g[:6]} · {d} · {p} €/m³ · {f} €/mes"
+            f"{choices.get(g, g[:6])} · {d} · {p} €/m³ · {f} €/mes"
             for g, v in rates.items()
             for d, (p, f) in sorted(v.items())
         )

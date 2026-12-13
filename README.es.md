@@ -4,7 +4,7 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-0.1.0-beta.1 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
+0.1.0-beta.2 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
 
 El mínimo incluye la [actualización de seguridad de Core](SECURITY.md#core-2026122-and-json-compatibility). Comprueba la versión antes de instalar manualmente.
 
@@ -12,20 +12,36 @@ Integración no oficial de solo lectura para la [oficina de abonados](https://ab
 Descubre los suministros de tus viviendas, recupera telelecturas y calcula costes de agua.
 No envía lecturas ni realiza gestiones administrativas. La API del portal puede cambiar.
 
-**Estado de la beta.** Las pruebas automatizadas utilizan datos simulados y una base temporal de Recorder.
-Quedan pendientes la instalación desde Marketplace y la validación del cliente completo con una cuenta real.
-El caso de referencia es agua fría con lecturas diarias. La disponibilidad de calefacción, otros suministros
-y lecturas horarias depende del contador y requiere verificación en el portal.
+[Instalación](#instalación) · [Dispositivos](#qué-dispositivo-abrir) · [Tarifas](#tarifas-de-agua) · [Energía](#estadísticas-y-panel-de-energía) · [Errores](#resolución-de-problemas-y-privacidad)
+
+## Qué necesitas
+
+| Objetivo | Qué usar |
+| --- | --- |
+| Consultar lecturas y consumos | Home Assistant, conexión a Internet y una cuenta de **abonado** con lecturas en el portal. HACS / Marketplace facilita la instalación y las actualizaciones. |
+| Estimar la siguiente factura | Añade una tarifa en **Gómez Group Metering**. Necesitas los importes de tu recibo y fechas de facturación del proveedor. |
+| Ver el histórico en Energía | Usa [Recorder](https://www.home-assistant.io/integrations/recorder/) y [Energía](https://www.home-assistant.io/docs/energy/water/), incluidos en la configuración predeterminada de Home Assistant. Activa la importación en GMG. |
+
+Puedes usar la integración sin Multiscrape, sensores REST, ayudantes, Utility Meter ni una cuenta del Canal de Isabel II.
+La importación recupera las lecturas del portal de abonados. El histórico de otros sistemas queda separado.
+
+**Alcance de las pruebas.** Con la beta 1 se comprobaron la instalación desde Marketplace, el inicio de sesión,
+las lecturas diarias de agua fría y los totales anuales de consumo y coste en Energía con una cuenta real.
+Quedan por validar en instalaciones reales la calefacción, otros suministros y los datos horarios.
 
 ## Instalación
 
 1. En HACS / Marketplace abre el menú de repositorios personalizados.
 2. Añade `https://github.com/fherreror/ha-gmg-lecturas-agua` como **Integración**.
-3. Selecciona la versión `0.1.0-beta.1`, descárgala y reinicia Home Assistant.
+3. Selecciona la versión `0.1.0-beta.2`, descárgala y reinicia Home Assistant.
 4. Abre **Ajustes → Dispositivos y servicios → Añadir integración** y busca **Gómez Group Metering**.
 
+Si la versión no aparece, abre la ficha del repositorio en Marketplace y busca las versiones preliminares en el selector de descarga.
+Para actualizar desde la beta 1, descarga la nueva versión y reinicia. Conserva la entrada existente, las tarifas y las fuentes de Energía.
+Los nombres personalizados tienen prioridad sobre los nuevos nombres predeterminados.
+
 Para desarrollo local copia exclusivamente `custom_components/gomez_group_metering` en
-`/config/custom_components/gomez_group_metering` y reinicia. No requiere YAML ni ayudantes.
+`/config/custom_components/gomez_group_metering` y reinicia. No requiere YAML.
 
 ## Primera configuración
 
@@ -35,6 +51,21 @@ viviendas, suministros y contadores de esa cuenta. Puede tardar más que una act
 
 Para empezar, deja los valores predeterminados y comprueba la fecha de la última lectura.
 Después elige el histórico, configura las tarifas y activa la importación si quieres utilizar Energía.
+
+### Qué dispositivo abrir
+
+Con una vivienda y un único contador de agua fría es normal ver tres dispositivos. Cada uno responde a una pregunta distinta.
+
+| Dispositivo de ejemplo | Para qué sirve | Qué mirar primero |
+| --- | --- | --- |
+| **GMG** | Gestionar la cuenta y sus descargas. | **Última actualización correcta** indica cuándo respondió el portal. Aquí están los botones manuales. |
+| **Agua fría · Contador** | Consultar las mediciones de un contador físico. | Compara **Lectura acumulada** y **Fecha de última lectura** con las lecturas diarias de la web. El último consumo diario puede corresponder a días atrás. |
+| **Agua fría · Facturación** | Agrupar los contadores de un suministro y aplicar una única cuota fija. | **Coste acumulado del periodo** estima lo devengado desde el último cierre. **Previsión próxima factura** proyecta el importe hasta la siguiente lectura prevista. |
+
+Una descarga de hoy puede traer datos de hace varios días. La **Lectura de facturación** corresponde al cierre del proveedor
+y puede estar redondeada. Para seguir el consumo diario usa la telelectura del contador.
+Si varias viviendas tienen el mismo suministro, identifica cada contador por su lectura antes de renombrarlo con el lápiz.
+Pon nombres distintos al contador y a la facturación, por ejemplo «Cocina» y «Agua de casa». El selector de tarifas muestra el nombre del suministro.
 
 ### Sincronización
 
@@ -46,11 +77,16 @@ Para modificar estos valores abre **Ajustes → Dispositivos y servicios → Gó
 | Hora local de actualización | 05:30 | Usa la zona horaria de Home Assistant. No determina cuándo publica datos el proveedor. |
 | Importar estadísticas externas de agua y coste | Desactivado | Necesita Recorder activo. Los sensores funcionan sin importar estadísticas. |
 | Días de histórico inicial | 365 | Entre 1 y 1.827 días, incluido hoy. Los datos disponibles pueden cubrir menos tiempo. |
-| Fecha inicial opcional | Vacía | Sustituye al número de días. Admite desde hoy hasta 1.826 días atrás. Borra la fecha para volver al intervalo móvil. |
+| Fecha inicial opcional | Vacía | Sustituye al número de días. Admite desde hoy hasta 1.826 días atrás. Si ya hay una fecha guardada, marca **Borrar la fecha inicial y usar el número de días** y guarda. |
 | Suministros | Todos | Aparece en Opciones tras el descubrimiento. Vacío incluye también los suministros futuros. Una selección explícita limita la descarga a esos suministros. |
 
-Los sufijos de seis caracteres distinguen suministros y contadores con el mismo nombre.
+**Ejemplo.** Para cargar desde enero de 2025, elige el 1 de enero de 2025 como fecha inicial.
+Para volver a los últimos 90 días, escribe 90, marca la casilla de borrado y guarda.
+La consulta diaria mantiene su ventana habitual con cualquiera de las dos configuraciones.
+
 Al ampliar el intervalo, guarda los cambios y pulsa **Sincronizar histórico**. Reducirlo no borra los datos ya importados.
+Este intervalo se usa para la primera descarga de cada contador y la sincronización completa.
+Con las estadísticas activadas, guardar una tarifa recalcula los costes a partir de las lecturas en caché.
 
 ### Botones y recuperación
 
@@ -77,7 +113,8 @@ La beta ofrece esta opción para suministros cuyo nombre contiene «agua» y cuy
 
 Ambos importes admiten valores entre 0 y 100.000. Para una subida, añade otra fecha.
 Para corregir un importe, repite el suministro y la fecha. Los días anteriores a la primera tarifa quedan sin valorar.
-Para reconstruir costes anteriores, añade las tarifas que correspondan a esos periodos y sincroniza el histórico.
+Guardar una tarifa anterior recalcula los costes importados con las lecturas locales. Solo necesitas sincronizar el histórico si faltan lecturas.
+Consulta las fechas reales de vigencia en las facturas. Los precios se introducen manualmente y los cambios pueden ocurrir a mitad de año.
 
 **Ejemplo ficticio.** Con 1,20 €/m³ y 18 € fijos por bimestre, introduce 1,20 y 9.
 En un mes de 30 días la parte fija es 0,30 €/día. Un consumo de 0,150 m³ añade 0,18 €, hasta 0,48 € ese día.
@@ -91,20 +128,61 @@ Los redondeos y las fechas de facturación pueden causar diferencias con el reci
 
 ## Estadísticas y panel de Energía
 
-1. Activa Recorder y **Importar estadísticas externas de agua y coste**. Guarda y espera a que termine la sincronización.
-2. Busca `gomez_group_metering:` en **Herramientas para desarrolladores → Estadísticas**.
-3. En la configuración de **Energía → Agua**, selecciona una serie de consumo por contador.
-4. Si el panel permite elegir el coste total, usa la serie de coste del suministro una sola vez. Evita combinarla con otro cálculo de precio.
+### Paso 1. Preparar las estadísticas
 
-| Identificador después de `gomez_group_metering:` | Ámbito | Unidad |
+1. Si personalizaste la configuración de Home Assistant, comprueba que [Recorder](https://www.home-assistant.io/integrations/recorder/) y Energía estén activos. Para ver importes en euros, comprueba que la moneda de Home Assistant sea EUR.
+2. En **Gómez Group Metering → Configurar → Sincronización** elige el intervalo y activa **Importar estadísticas externas de agua y coste**. Guarda. Para incluir costes, añade las tarifas del suministro desde la primera fecha que quieras valorar.
+3. Si has ampliado el intervalo después de la descarga inicial, abre el dispositivo **GMG** y pulsa **Sincronizar histórico** una vez. Espera al resultado en **Actividad** o en el registro de la integración a nivel INFO. El recuento incluye filas existentes verificadas y puede abarcar varias series por día.
+4. Abre **Herramientas para desarrolladores → Estadísticas** y busca `gomez_group_metering:`. Son estadísticas externas. Para encontrarlas usa esta pestaña aunque no aparezcan como entidades en **Estados**.
+
+### Paso 2. Elegir las series correctas
+
+Para un contador con tarifa verás normalmente cuatro series. **Usa solo las dos primeras en Energía**.
+El sufijo de agua identifica al contador. Las tres series económicas comparten el sufijo del suministro, que puede ser distinto.
+
+| Identificador de ejemplo | Qué guarda | Uso en Energía |
 | --- | --- | --- |
-| `water_<id>` | Consumo acumulado de cada contador de agua | m³ |
-| `variable_<id>` | Coste variable acumulado del suministro | EUR |
-| `fixed_<id>` | Cuota fija acumulada del suministro | EUR |
-| `cost_<id>` | Coste total acumulado del suministro | EUR |
+| `gomez_group_metering:water_<id>` | Lectura y consumo acumulado en m³ | **Consumo de agua** |
+| `gomez_group_metering:cost_<id>` | Coste fijo más variable en EUR | **Coste total** |
+| `gomez_group_metering:fixed_<id>` | Cuota fija prorrateada | Consultar el desglose |
+| `gomez_group_metering:variable_<id>` | Consumo valorado a la tarifa de cada fecha | Consultar el desglose |
 
-No añadas a la vez la serie externa, el sensor de lectura en vivo y una fuente anterior como Multiscrape para el mismo contador.
-Con varios contadores, el coste pertenece al conjunto del suministro. El sensor de coste del periodo se reinicia al cambiar de factura.
+1. Ve a **Ajustes → Paneles de control → Energía** y abre la configuración del panel. En **Agua**, añade una fuente de consumo o edita la que sustituye al sistema anterior.
+2. En el selector de consumo busca `water_` y elige la estadística de GMG del contador. Evita añadir también **Lectura acumulada**, el último consumo diario o el antiguo sensor de Multiscrape para el mismo contador.
+3. En seguimiento de costes elige la opción de usar una entidad que registre el **coste total**. Busca `cost_` y selecciona la estadística de GMG del suministro. Si solo quieres ver m³, desactiva el seguimiento de costes.
+4. Guarda y abre **Energía**. Selecciona un mes completo con datos y compara los m³ y el coste con el desglose mensual. El importe ya incluye la cuota fija y los impuestos introducidos.
+
+**Varios contadores.** Añade cada `water_` una vez. Si dos contadores comparten suministro, asigna el único `cost_` a uno
+y deja el seguimiento de costes desactivado en el otro. El importe representa el conjunto. Si son suministros independientes,
+usa el coste correspondiente a cada uno. Puedes limitar la selección de suministros durante la primera importación para identificar sus series.
+
+**Evita duplicados.** El sensor **Coste acumulado del periodo** vuelve a empezar en cada ciclo de facturación.
+Para comparar años completos usa la estadística continua `cost_`. Combinarla con otro cálculo de precio duplicaría cargos.
+
+### Paso 3. Comprobar un mes en Recorder
+
+En **Herramientas para desarrolladores → Acciones** abre el editor YAML y ejecuta este ejemplo de consulta.
+Sustituye ambos identificadores por los de **Estadísticas** y elige un mes que hayas descargado. Si aún no tienes tarifa, elimina la línea de coste.
+Es una consulta opcional de solo lectura y no se añade a `configuration.yaml`.
+
+```yaml
+action: recorder.get_statistics
+data:
+  start_time: "2025-01-01 00:00:00"
+  end_time: "2025-02-01 00:00:00"
+  period: month
+  statistic_ids:
+    - gomez_group_metering:water_aaaa1111
+    - gomez_group_metering:cost_bbbb2222
+  types: [state, sum, change]
+```
+
+Lee `change` para conocer los m³ o euros del mes. `sum` acumula desde el comienzo de la serie.
+En agua, `state` es la lectura al cierre. Por ejemplo, si el contador pasa de 100 a 104 m³ durante el mes,
+el consumo es 4 m³. Con 1,20 €/m³ y 9 € fijos, el coste del mes completo sería 13,80 €.
+Si aparecen datos en Recorder pero no en el panel, comprueba el mes seleccionado y los dos identificadores.
+
+### Fechas y lecturas ausentes
 
 La fecha diaria se registra a medianoche local como referencia estadística. La API no indica la hora real de medición.
 Una lectura ausente queda desconocida. Dos lecturas consecutivas iguales confirman consumo cero.
