@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-beta.1 (unreleased)
+## 0.1.0-beta.1
 
 - Require Core 2026.12.2 and verify the meteorjson replacement during dependency audits.
 - Initial owner portal client, discovery, daily readings and manual refresh.

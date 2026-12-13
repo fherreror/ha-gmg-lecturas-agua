@@ -21,10 +21,9 @@ y lecturas horarias depende del contador y requiere verificación en el portal.
 
 1. En HACS / Marketplace abre el menú de repositorios personalizados.
 2. Añade `https://github.com/fherreror/ha-gmg-lecturas-agua` como **Integración**.
-3. Cuando la beta esté publicada, selecciona esa versión, descárgala y reinicia Home Assistant.
+3. Selecciona la versión `0.1.0-beta.1`, descárgala y reinicia Home Assistant.
 4. Abre **Ajustes → Dispositivos y servicios → Añadir integración** y busca **Gómez Group Metering**.
 
-Mientras el código esté solo en `develop`, la rama predeterminada puede carecer de la integración.
 Para desarrollo local copia exclusivamente `custom_components/gomez_group_metering` en
 `/config/custom_components/gomez_group_metering` y reinicia. No requiere YAML ni ayudantes.
 

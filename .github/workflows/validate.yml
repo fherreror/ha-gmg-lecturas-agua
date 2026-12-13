@@ -85,3 +85,41 @@ jobs:
         with:
           languages: python
       - uses: github/codeql-action/analyze@v4
+  prerelease:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'fherreror/ha-gmg-lecturas-agua'
+    needs: [hassfest, hacs, tests, quality, audit, codeql]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Publish and verify the first beta only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: 0.1.0-beta.1
+        run: |
+          set -euo pipefail
+          component=custom_components/gomez_group_metering
+          if [[ "$(jq -r .version "$component/manifest.json")" != "$TAG" ]]; then
+            exit 0
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists. Leaving it unchanged."
+            exit 0
+          fi
+          test -s "$component/brand/icon.png"
+          test -s "$component/translations/es.json"
+          test -s "$component/translations/en.json"
+          test "$(jq -r .homeassistant hacs.json)" = "2026.12.2"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          test -z "$existing"
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Gómez Group Metering $TAG" --notes-file .github/beta.md
+          gh release view "$TAG" --json isPrerelease,isDraft,url,tagName | tee "$RUNNER_TEMP/release.json"
+          jq -e '.isPrerelease and (.isDraft | not) and .tagName == env.TAG' "$RUNNER_TEMP/release.json"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/zipball/$TAG" > "$RUNNER_TEMP/source.zip"
+          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/verify"
+          diff -qr "$component" "$RUNNER_TEMP/verify/"*/"$component"

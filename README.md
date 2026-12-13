@@ -20,10 +20,9 @@ Daily cold water readings are the reference case. Heating, other supplies and ho
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. When the beta is published, select that version, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.1`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
 
-While the integration is only on `develop`, the default branch may lack the component.
 For local development copy only `custom_components/gomez_group_metering` to
 `/config/custom_components/gomez_group_metering` and restart. No YAML or helpers are required.
 
