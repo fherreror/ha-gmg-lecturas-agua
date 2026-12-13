@@ -111,6 +111,10 @@ class Options(config_entries.OptionsFlowWithReload):
         return self.async_show_menu(step_id="init", menu_options=["settings", "tariff"])
 
     def choices(self, water=False):
+        if not water:
+            catalog = self.config_entry.runtime_data.state.get("catalog", {})
+            if catalog:
+                return {k: v + " · " + k[:6] for k, v in catalog.items()}
         meters = self.config_entry.runtime_data.data
         return {
             m["group"]: m["name"] + " · " + m["group"][:6]

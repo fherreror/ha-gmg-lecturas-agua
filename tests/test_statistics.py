@@ -76,3 +76,13 @@ def test_recorder_validation():
 def test_correction():
     changed = {**rows, "2025-01-02": ["3.5", "0.5", "REAL"]}
     assert list(series(changed))[-1][-1] == 1
+
+
+def test_no_tariff_keeps_volume():
+    bill = invoice([meter], {}, date(2025, 1, 3))
+    assert bill["period"] == 1 and "bill" not in bill
+
+
+def test_missing_baseline():
+    bill = invoice([{**meter, "billing_date": "2025-01-02"}], rates, date(2025, 1, 3))
+    assert "period" not in bill and "forecast" not in bill

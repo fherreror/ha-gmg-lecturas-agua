@@ -9,6 +9,7 @@ from .entity import Entity, register
 LABELS = {
     "account": ["last_sync", "next_sync", "count"],
     "meter": [
+        "hourly_usage",
         "reading",
         "daily",
         "month",

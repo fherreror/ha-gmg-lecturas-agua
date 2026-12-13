@@ -1,4 +1,4 @@
-## Change and test results
+# Change and test results
 
 - [ ] Synthetic fixtures and no personal data
 - [ ] Both translations updated

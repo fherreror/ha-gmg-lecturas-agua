@@ -75,6 +75,38 @@ async def test_setup(tmp_path):
         assert entry.runtime_data.data
         assert len(hass.states.async_all("sensor")) >= 20
         assert len(hass.states.async_all("button")) == 2
+        c = entry.runtime_data
+        from custom_components.gomez_group_metering.diagnostics import (
+            async_get_config_entry_diagnostics,
+        )
+
+        diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+        assert set(diagnostics) == {
+            "meters",
+            "automatic",
+            "statistics",
+            "last_update_success",
+        }
+        import pytest
+        from homeassistant.exceptions import HomeAssistantError
+
+        with pytest.raises(HomeAssistantError):
+            await c.sync(manual=True)
+        options = hass.config_entries.options
+        r = await options.async_init(entry.entry_id)
+        r = await options.async_configure(r["flow_id"], {"next_step_id": "tariff"})
+        g = next(iter(c.data.values()))["group"]
+        with patch(
+            "custom_components.gomez_group_metering.coordinator.async_get_clientsession"
+        ):
+            r = await options.async_configure(
+                r["flow_id"],
+                {"group": g, "effective": "2024-01-01", "price": "1,55", "fixed": "6"},
+            )
+            await hass.async_block_till_done()
+        assert entry.options["rates"][g]["2024-01-01"] == ["1.55", "6"]
+        assert entry.runtime_data.values[g]["price"] == Decimal("1.55")
+        assert entry.runtime_data.data == c.data
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
         await hass.async_stop(force=True)

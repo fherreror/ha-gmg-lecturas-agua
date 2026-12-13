@@ -96,6 +96,7 @@ class Coordinator(DataUpdateCoordinator):
             or self.state.get("rates") != self.entry.options.get("rates", {})
         ):
             self.publish()
+            await self.store.async_save(self.state)
 
     async def midnight(self, now):
         self.derive()
@@ -162,11 +163,12 @@ class Coordinator(DataUpdateCoordinator):
         today = dt_util.now().date()
         opts = self.entry.options
         account = self.entry.unique_id
-        old = self.state.get("meters", {})
+        old = {**self.state.get("inactive", {}), **self.state.get("meters", {})}
         fresh = {}
         meters = await self.client.discover()
         if key(self.client.account) != account:
             raise AuthError()
+        self.state["catalog"] = {identity(account, m)[0]: m.name for m in meters}
         for m in meters:
             group, k = identity(account, m)
             if opts.get("groups") and group not in opts["groups"]:
@@ -235,6 +237,7 @@ class Coordinator(DataUpdateCoordinator):
             )
         if not fresh:
             raise ApiError()
+        self.state["inactive"] = {k: v for k, v in old.items() if k not in fresh}
         return fresh
 
     def derive(self):

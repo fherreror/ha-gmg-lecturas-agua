@@ -161,3 +161,38 @@ class TestClient(IsolatedAsyncioTestCase):
         (m,) = await self.client.discover()
         with self.assertRaises(ApiError):
             await self.client.daily(m, D, D)
+
+    async def test_login_headers_and_privacy(self):
+        self.request.side_effect = self.discovery
+        (m,) = await self.client.discover()
+        public, login, *queries = self.request.call_args_list
+        assert "Authorization" not in public.kwargs["headers"]
+        assert login.kwargs["headers"]["x-brand-uuid"] == "test"
+        assert login.kwargs["json"]["appId"] == login.kwargs["headers"]["X-App-Origin"]
+        assert all(
+            q.args[0] == "GET" and not q.kwargs["allow_redirects"] for q in queries
+        )
+        assert "example" not in repr(self.client)
+        assert "test" not in repr(m)
+        assert "a1" not in repr(self.client._tokens)
+        with self.assertRaises(ValueError):
+            await self.client.hourly(m, D)
+
+    async def test_denied_refresh_falls_back_once(self):
+        self.request.side_effect = [
+            self.brand,
+            tokens(1),
+            reply(status=401),
+            reply(status=401),
+            tokens(2),
+            reply(status=401),
+        ]
+        with self.assertRaises(AuthError):
+            await self.client.discover()
+        assert self.request.call_count == 6
+
+    async def test_bad_path(self):
+        self.request.side_effect = [self.brand, tokens(1), reply([{"tenantId": ".."}])]
+        with self.assertRaises(ApiError):
+            await self.client.discover()
+        assert self.request.call_count == 3

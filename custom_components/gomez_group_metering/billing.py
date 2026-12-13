@@ -78,13 +78,16 @@ def invoice(meters, rates, today):
     if today < start or (end and end <= start):
         return result
     until = min(today, end or today)
+    priced = True
     fixed = ZERO
     for i in range(1, (until - start).days + 1):
         charge = costs(rates, start + i * DAY, ZERO)
         if charge is None:
-            return result
+            priced = False
+            break
         fixed += charge[1]
-    result["accrued"] = fixed
+    if priced:
+        result["accrued"] = fixed
     volume = variable = ZERO
     last = set()
     for meter in meters:
@@ -98,14 +101,18 @@ def invoice(meters, rates, today):
                 if v < previous:
                     return result
                 volume += v - previous
-                variable += costs(rates, d, v - previous)[0]
+                if priced:
+                    variable += costs(rates, d, v - previous)[0]
                 previous = v
                 latest = d
         last.add(latest)
     if len(last) != 1 or start in last:
         return result
     elapsed = (last.pop() - start).days
-    result.update(period=volume, variable=variable, bill=variable + fixed)
+    result["period"] = volume
+    if not priced:
+        return result
+    result.update(variable=variable, bill=variable + fixed)
     if end and rate and today <= end:
         duration = (end - start).days
         months = (end.year - start.year) * 12 + end.month - start.month
