@@ -93,6 +93,13 @@ async def test_setup(tmp_path):
 
         with pytest.raises(HomeAssistantError):
             await c.sync(manual=True)
+        with patch.object(c, "history_log") as log:
+            c.state["next_allowed"] = 0
+            await c.sync(full=True, manual=True)
+            assert "Iniciando" in log.call_args_list[0].args[0]
+            assert "desactivada" in log.call_args.args[0]
+            await c.sync(full=True)
+            assert "no iniciada" in log.call_args.args[0]
         devices = dr.async_get(hass)
         assert devices.async_get(c.devices[entry.unique_id]).name == "GMG"
         meter_id = c.devices[next(iter(c.data))]
@@ -119,3 +126,25 @@ async def test_setup(tmp_path):
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
         await hass.async_stop(force=True)
+
+
+async def test_history_failure():
+    import asyncio
+    from unittest.mock import AsyncMock, MagicMock
+
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.gomez_group_metering.coordinator import Coordinator
+
+    c = MagicMock()
+    c.lock = asyncio.Lock()
+    c.state = {}
+    c.last_update_success = False
+    c.last_exception = TimeoutError()
+    c.async_refresh = AsyncMock()
+    c.store.async_save = AsyncMock()
+    with pytest.raises(HomeAssistantError):
+        await Coordinator.sync(c, full=True, manual=True)
+    assert "errores (TimeoutError)" in c.history_log.call_args.args[0]
+    assert not c.full

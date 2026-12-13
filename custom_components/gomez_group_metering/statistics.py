@@ -1,13 +1,19 @@
 """External daily statistics. Rebuild cumulative sums from the cached baseline."""
 
-from datetime import datetime, time
+import asyncio
+from datetime import datetime, time, timedelta
+from math import isclose
 
+from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.models import (
     StatisticData,
     StatisticMeanType,
     StatisticMetaData,
 )
-from homeassistant.components.recorder.statistics import async_add_external_statistics
+from homeassistant.components.recorder.statistics import (
+    async_add_external_statistics,
+    statistics_during_period,
+)
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import VolumeConverter
 
@@ -15,6 +21,8 @@ from .billing import DAY, DOMAIN, ZERO, costs, series
 
 
 def publish(hass, cache, rates):
+    batches = {}
+
     def send(k, name, unit, values):
         if not values:
             return
@@ -38,6 +46,7 @@ def publish(hass, cache, rates):
             for d, v, total in values
         ]
         async_add_external_statistics(hass, meta, points)
+        batches[meta["statistic_id"]] = points
 
     groups = {}
     for k, m in cache.items():
@@ -72,3 +81,38 @@ def publish(hass, cache, rates):
             d += DAY
         for label, curve in curves.items():
             send(label + "_" + group, items[0][0]["name"] + " " + label, "EUR", curve)
+    return batches
+
+
+async def verify(hass, batches):
+    """Read back the requested rows after Recorder has processed queued jobs."""
+    db = get_instance(hass)
+    async with asyncio.timeout(60):
+        await db.async_block_till_done()
+        start = min(points[0]["start"] for points in batches.values())
+        end = max(points[-1]["start"] for points in batches.values())
+        result = await db.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            start,
+            end + timedelta(hours=1),
+            set(batches),
+            "hour",
+            None,
+            {"state", "sum"},
+        )
+    verified = 0
+    for identifier, points in batches.items():
+        stored = {row["start"]: row for row in result.get(identifier, [])}
+        for point in points:
+            row = stored.get(point["start"].timestamp(), {})
+            if all(
+                row.get(field) is not None
+                and isclose(row[field], point[field], abs_tol=1e-8, rel_tol=1e-12)
+                for field in ("state", "sum")
+            ):
+                verified += 1
+    expected = sum(map(len, batches.values()))
+    if verified != expected:
+        raise ValueError(f"Recorder verified {verified}/{expected} rows")
+    return verified, dt_util.as_local(start).date(), dt_util.as_local(end).date()

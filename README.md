@@ -91,6 +91,10 @@ Invoice rounding and billing dates may produce different totals.
 
 ## Statistics and Energy dashboard
 
+In beta 2, **Synchronize history** reports start and outcome in Activity (GMG) and integration logs (INFO level).
+The verified row count includes existing data and can cover multiple series per day. Check error logs if verification fails.
+To inspect stored values open Tools → Actions and run `recorder.get_statistics` for the series and date range with `state`, `sum` and `change`.
+
 1. Enable Recorder and **Import external water and cost statistics**. Save and wait for synchronization.
 2. Search for `gomez_group_metering:` under **Developer tools → Statistics**.
 3. In **Energy → Water** settings select one usage series per meter.

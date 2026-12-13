@@ -1,12 +1,13 @@
 from datetime import UTC, datetime
 
+import pytest
 from homeassistant import bootstrap, config_entries, loader
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.recorder import async_initialize_recorder, get_instance
 from homeassistant.setup import async_setup_component
 
-from custom_components.gomez_group_metering.statistics import publish
+from custom_components.gomez_group_metering.statistics import publish, verify
 from tests.test_statistics import meter, rates
 
 
@@ -24,8 +25,9 @@ async def test_sqlite(tmp_path):
         db = get_instance(hass)
         await hass.async_start()
         for _ in range(2):
-            publish(hass, {"demo": meter}, {"g": rates})
-            await db.async_block_till_done()
+            batches = publish(hass, {"demo": meter}, {"g": rates})
+            count, first, last = await verify(hass, batches)
+            assert (count, str(first), str(last)) == (11, "2025-01-01", "2025-01-03")
         water = "gomez_group_metering:water_demo"
         cost = "gomez_group_metering:cost_g"
         result = await db.async_add_executor_job(
@@ -40,5 +42,22 @@ async def test_sqlite(tmp_path):
         )
         assert [p["sum"] for p in result[water]] == [0, 1]
         assert [p["sum"] for p in result[cost]] == [1, 2, 5]
+        response = await hass.services.async_call(
+            "recorder",
+            "get_statistics",
+            {
+                "start_time": "2024-12-30 00:00:00",
+                "end_time": "2025-01-06 00:00:00",
+                "statistic_ids": [water, cost],
+                "period": "day",
+                "types": ["state", "sum", "change"],
+            },
+            blocking=True,
+            return_response=True,
+        )
+        assert response["statistics"][water][-1]["state"] == 4
+        batches[water][-1]["sum"] += 1
+        with pytest.raises(ValueError, match="10/11"):
+            await verify(hass, batches)
     finally:
         await hass.async_stop(force=True)

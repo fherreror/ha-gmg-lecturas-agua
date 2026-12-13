@@ -92,6 +92,10 @@ Los redondeos y las fechas de facturación pueden causar diferencias con el reci
 
 ## Estadísticas y panel de Energía
 
+En la beta 2, **Sincronizar histórico** registra el inicio y el resultado en Actividad (GMG) y en el registro de la integración (nivel INFO).
+El resultado cuenta filas verificadas, incluidas las ya existentes. Puede incluir varias series por día. Si falla la comprobación, revisa el registro de errores.
+Para consultar valores guardados abre Herramientas → Acciones y ejecuta `recorder.get_statistics` con las series, el intervalo y los tipos `state`, `sum` y `change`.
+
 1. Activa Recorder y **Importar estadísticas externas de agua y coste**. Guarda y espera a que termine la sincronización.
 2. Busca `gomez_group_metering:` en **Herramientas para desarrolladores → Estadísticas**.
 3. En la configuración de **Energía → Agua**, selecciona una serie de consumo por contador.

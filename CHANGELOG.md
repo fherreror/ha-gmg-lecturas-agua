@@ -3,6 +3,7 @@
 ## 0.1.0-beta.2 (unreleased)
 
 - Distinguish GMG, billing and meter devices. Respect user names in tariff selection.
+- Report manual history sync progress and verify recorded states and sums after import.
 
 ## 0.1.0-beta.1
 
