@@ -44,7 +44,9 @@
       "init": {
         "menu_options": {
           "settings": "Sincronización",
-          "tariff": "Añadir o sustituir una tarifa"
+          "tariff": "Añadir o sustituir una tarifa",
+          "edit_tariff": "Editar una tarifa",
+          "delete_tariff": "Eliminar una tarifa"
         }
       },
       "settings": {
@@ -68,14 +70,52 @@
           "fixed": "Cuota fija mensual con impuestos (EUR)"
         },
         "description": "Tarifas guardadas\n\n{history}"
+      },
+      "edit_tariff": {
+        "title": "Editar una tarifa",
+        "data": {
+          "rate": "Tarifa guardada"
+        }
+      },
+      "delete_tariff": {
+        "title": "Eliminar una tarifa",
+        "data": {
+          "rate": "Tarifa guardada"
+        }
+      },
+      "change_tariff": {
+        "title": "Modificar fecha e importes",
+        "description": "Tarifa actual\n\n{rate}",
+        "data": {
+          "effective": "Vigente desde",
+          "price": "Precio por m³ con impuestos (EUR)",
+          "fixed": "Cuota fija mensual con impuestos (EUR)"
+        }
+      },
+      "confirm_tariff": {
+        "title": "Confirmar eliminación",
+        "description": "{rate}\n\nSe aplicará la tarifa anterior donde corresponda. Al importar estadísticas se retirarán los costes de los días sin tarifa. Se conservan las lecturas de agua.",
+        "data": {
+          "confirm": "Eliminar esta tarifa"
+        }
+      },
+      "confirm_move": {
+        "title": "Confirmar cambio de fecha",
+        "description": "{rate}\n\nNueva fecha de inicio escogida para la tarifa: {day}. Se aplicará la tarifa anterior donde corresponda. Al importar estadísticas se retirarán los costes de los días sin tarifa. Se conservan las lecturas de agua.",
+        "data": {
+          "confirm": "Guardar el cambio"
+        }
       }
     },
     "error": {
       "invalid_date": "Selecciona una fecha de los últimos cinco años.",
-      "invalid_rate": "Tarifa no válida."
+      "invalid_rate": "Tarifa no válida.",
+      "duplicate_date": "Ya hay una tarifa en esa fecha. Elige otra fecha o edita la tarifa existente."
     },
     "abort": {
-      "no_water": "No hay suministros de agua disponibles."
+      "no_water": "No hay suministros de agua disponibles.",
+      "cancelled": "Se conservan las tarifas sin cambios.",
+      "changed": "La configuración ha cambiado. Vuelve a seleccionar la tarifa."
     }
   },
   "entity": {

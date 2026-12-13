@@ -141,6 +141,61 @@ async def test_setup(tmp_path):
         assert entry.options["days"] == 90
         assert entry.options["rates"][g]["2024-01-01"] == ["1.55", "6"]
         assert entry.runtime_data.data == c.data
+
+        async def open_step(step, day=None):
+            form = await options.async_init(entry.entry_id)
+            form = await options.async_configure(
+                form["flow_id"], {"next_step_id": step}
+            )
+            if day:
+                form = await options.async_configure(
+                    form["flow_id"], {"rate": f"{g}:{day}"}
+                )
+            return form
+
+        async def submit(form, data):
+            result = await options.async_configure(form["flow_id"], data)
+            await hass.async_block_till_done()
+            return result
+
+        with patch(
+            "custom_components.gomez_group_metering.coordinator.async_get_clientsession"
+        ):
+            jan, june = "2024-01-01", "2024-06-01"
+            form = await open_step("edit_tariff", jan)
+            assert form["data_schema"]({}) == {
+                "effective": jan,
+                "price": "1.55",
+                "fixed": "6",
+            }
+            form = await submit(form, {"effective": june})
+            assert form["step_id"] == "confirm_move"
+            await submit(form, {"confirm": True})
+            assert entry.options["rates"][g] == {june: ["1.55", "6"]}
+            await submit(
+                await open_step("tariff"),
+                {"group": g, "effective": jan, "price": "1", "fixed": "4"},
+            )
+            form = await open_step("edit_tariff", jan)
+            form = await submit(form, {"effective": june})
+            assert form["errors"]["effective"] == "duplicate_date"
+            form = await submit(form, {"effective": jan, "fixed": "-1"})
+            assert form["errors"]["base"] == "invalid_rate"
+            await submit(form, {"effective": jan, "price": "1,25", "fixed": "5"})
+            assert entry.options["rates"][g] == {
+                jan: ["1.25", "5"],
+                june: ["1.55", "6"],
+            }
+            form = await open_step("delete_tariff", june)
+            assert form["step_id"] == "confirm_tariff"
+            assert (await submit(form, {"confirm": False}))["reason"] == "cancelled"
+            assert len(entry.options["rates"][g]) == 2
+            await submit(await open_step("delete_tariff", june), {"confirm": True})
+            assert entry.runtime_data.values[g]["price"] == Decimal("1.25")
+            await submit(await open_step("delete_tariff", jan), {"confirm": True})
+            assert entry.options["rates"] == {}
+            assert "price" not in entry.runtime_data.values[g]
+            assert entry.runtime_data.data == c.data
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
         await hass.async_stop(force=True)

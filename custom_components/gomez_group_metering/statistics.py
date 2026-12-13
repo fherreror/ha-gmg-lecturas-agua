@@ -1,7 +1,7 @@
 """External daily statistics. Rebuild cumulative sums from the cached baseline."""
 
 import asyncio
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from math import isclose
 
 from homeassistant.components.recorder import get_instance
@@ -20,7 +20,30 @@ from homeassistant.util.unit_conversion import VolumeConverter
 from .billing import DAY, DOMAIN, ZERO, costs, series
 
 
-def publish(hass, cache, rates):
+def remove_unpriced_costs(hass, group, old, new, last):
+    """Clear only previously priced dates before the new first rate."""
+    if not old:
+        return
+    start = date.fromisoformat(min(old))
+    end = last + DAY
+    if new:
+        end = min(end, date.fromisoformat(min(new)))
+    if start >= end:
+        return
+
+    def midnight(day):
+        return dt_util.as_utc(
+            datetime.combine(day, time.min, dt_util.DEFAULT_TIME_ZONE)
+        )
+
+    get_instance(hass).async_clear_statistics(
+        [f"{DOMAIN}:{label}_{group}" for label in ("variable", "fixed", "cost")],
+        start_time=midnight(start),
+        end_time=midnight(end),
+    )
+
+
+def publish(hass, cache, rates, previous_rates=None):
     batches = {}
 
     def send(k, name, unit, values):
@@ -60,6 +83,11 @@ def publish(hass, cache, rates):
             groups.setdefault(m["group"], []).append((m, points))
     for group, items in groups.items():
         schedule = rates.get(group, {})
+        until = max(p[-1][0] for _, p in items)
+        if previous_rates:
+            remove_unpriced_costs(
+                hass, group, previous_rates.get(group), schedule, until
+            )
         if not schedule:
             continue
         usage = {}
@@ -68,7 +96,6 @@ def publish(hass, cache, rates):
                 if delta is not None:
                     usage[d] = usage.get(d, ZERO) + delta
         d = min(p[0][0] for _, p in items)
-        until = max(p[-1][0] for _, p in items)
         fixed = variable = ZERO
         curves = {k: [] for k in ("variable", "fixed", "cost")}
         while d <= until:

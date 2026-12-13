@@ -108,9 +108,22 @@ class Flow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
 
+def parse_amounts(data):
+    try:
+        values = [Decimal(data[k].replace(",", ".")) for k in ("price", "fixed")]
+    except InvalidOperation:
+        return None
+    if all(v.is_finite() and 0 <= v <= 100000 for v in values):
+        return list(map(str, values))
+    return None
+
+
 class Options(config_entries.OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
-        return self.async_show_menu(step_id="init", menu_options=["settings", "tariff"])
+        steps = ["settings", "tariff"]
+        if self.config_entry.options.get("rates"):
+            steps.extend(["edit_tariff", "delete_tariff"])
+        return self.async_show_menu(step_id="init", menu_options=steps)
 
     def choices(self, water=False):
         c = self.config_entry.runtime_data
@@ -167,17 +180,10 @@ class Options(config_entries.OptionsFlowWithReload):
         if user_input:
             g = user_input["group"]
             d = user_input["effective"]
-            try:
-                amounts = [
-                    Decimal(user_input[k].replace(",", ".")) for k in ("price", "fixed")
-                ]
-                if all(x.is_finite() and 0 <= x <= 100000 for x in amounts):
-                    rates.setdefault(g, {})[d] = list(map(str, amounts))
-                    return self.async_create_entry(
-                        title="", data={**opts, "rates": rates}
-                    )
-            except InvalidOperation:
-                pass
+            amounts = parse_amounts(user_input)
+            if amounts is not None:
+                rates.setdefault(g, {})[d] = amounts
+                return self.async_create_entry(title="", data={**opts, "rates": rates})
         history = "\n".join(
             f"{choices.get(g, g[:6])} · {d} · {p} €/m³ · {f} €/mes"
             for g, v in rates.items()
@@ -196,3 +202,98 @@ class Options(config_entries.OptionsFlowWithReload):
             ),
             errors={"base": "invalid_rate"} if user_input else {},
         )
+
+    async def async_step_edit_tariff(self, user_input=None):
+        return await self.pick_tariff("edit_tariff", user_input)
+
+    async def async_step_delete_tariff(self, user_input=None):
+        return await self.pick_tariff("delete_tariff", user_input)
+
+    async def pick_tariff(self, step, data):
+        if data is None:
+            self.saved_rates = self.config_entry.options["rates"]
+            self.saved_labels = self.choices(True)
+        choices = {
+            f"{group}:{day}": f"{self.saved_labels[group]} · {day} · {price} €/m³ · {fixed} €/mes"
+            for group, schedule in self.saved_rates.items()
+            if group in self.saved_labels
+            for day, (price, fixed) in sorted(schedule.items())
+        }
+        if not choices:
+            return self.async_abort(reason="no_water")
+        if data is None:
+            return self.async_show_form(
+                step_id=step,
+                data_schema=vol.Schema({vol.Required("rate"): vol.In(choices)}),
+            )
+        self.group, self.day = data["rate"].split(":")
+        self.label = choices[data["rate"]]
+        if step == "delete_tariff":
+            self.replacement = None
+            return await self.async_step_confirm_tariff()
+        return await self.async_step_change_tariff()
+
+    async def async_step_change_tariff(self, user_input=None):
+        schedule = self.saved_rates[self.group]
+        price, fixed = schedule[self.day]
+        errors = {}
+        if user_input:
+            day = user_input["effective"]
+            amounts = parse_amounts(user_input)
+            if day != self.day and day in schedule:
+                errors["effective"] = "duplicate_date"
+            elif amounts is None:
+                errors["base"] = "invalid_rate"
+            else:
+                self.replacement = (day, amounts)
+                if self.day == min(schedule) and day > self.day:
+                    return await self.async_step_confirm_tariff()
+                return self.save_tariff()
+        return self.async_show_form(
+            step_id="change_tariff",
+            description_placeholders={"rate": self.label},
+            data_schema=vol.Schema(
+                {
+                    vol.Required("effective", default=self.day): sel.DateSelector(),
+                    vol.Required("price", default=price): str,
+                    vol.Required("fixed", default=fixed): str,
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_confirm_tariff(self, user_input=None):
+        if user_input is not None:
+            if not user_input["confirm"]:
+                return self.async_abort(reason="cancelled")
+            return self.save_tariff()
+        step = "confirm_tariff"
+        if self.replacement:
+            step = "confirm_move"
+        return self.async_show_form(
+            step_id=step,
+            description_placeholders={
+                "rate": self.label,
+                **({"day": self.replacement[0]} if self.replacement else {}),
+            },
+            data_schema=vol.Schema({vol.Required("confirm", default=False): bool}),
+        )
+
+    async def async_step_confirm_move(self, user_input=None):
+        return await self.async_step_confirm_tariff(user_input)
+
+    def save_tariff(self):
+        opts = dict(self.config_entry.options)
+        if opts.get("rates") != self.saved_rates or self.group not in self.choices(
+            True
+        ):
+            return self.async_abort(reason="changed")
+        rates = dict(self.saved_rates)
+        schedule = dict(rates.pop(self.group))
+        del schedule[self.day]
+        if self.replacement:
+            day, amounts = self.replacement
+            schedule[day] = amounts
+        if schedule:
+            rates[self.group] = schedule
+        return self.async_create_entry(title="", data={**opts, "rates": rates})

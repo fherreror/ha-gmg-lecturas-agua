@@ -4,7 +4,7 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-0.1.0-beta.2 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
+0.1.0-beta.3 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
 
 El mínimo incluye la [actualización de seguridad de Core](SECURITY.md#core-2026122-and-json-compatibility). Comprueba la versión antes de instalar manualmente.
 
@@ -33,11 +33,11 @@ Quedan por validar en instalaciones reales la calefacción, otros suministros y 
 
 1. En HACS / Marketplace abre el menú de repositorios personalizados.
 2. Añade `https://github.com/fherreror/ha-gmg-lecturas-agua` como **Integración**.
-3. Selecciona la versión `0.1.0-beta.2`, descárgala y reinicia Home Assistant.
+3. Selecciona la versión `0.1.0-beta.3`, descárgala y reinicia Home Assistant.
 4. Abre **Ajustes → Dispositivos y servicios → Añadir integración** y busca **Gómez Group Metering**.
 
 Si la versión no aparece, abre la ficha del repositorio en Marketplace y busca las versiones preliminares en el selector de descarga.
-Para actualizar desde la beta 1, descarga la nueva versión y reinicia. Conserva la entrada existente, las tarifas y las fuentes de Energía.
+Para actualizar desde una beta anterior, descarga la nueva versión y reinicia. Conserva la entrada existente, las tarifas y las fuentes de Energía.
 Los nombres personalizados tienen prioridad sobre los nuevos nombres predeterminados.
 
 Para desarrollo local copia exclusivamente `custom_components/gomez_group_metering` en
@@ -115,6 +115,18 @@ Ambos importes admiten valores entre 0 y 100.000. Para una subida, añade otra f
 Para corregir un importe, repite el suministro y la fecha. Los días anteriores a la primera tarifa quedan sin valorar.
 Guardar una tarifa anterior recalcula los costes importados con las lecturas locales. Solo necesitas sincronizar el histórico si faltan lecturas.
 Consulta las fechas reales de vigencia en las facturas. Los precios se introducen manualmente y los cambios pueden ocurrir a mitad de año.
+
+### Editar o eliminar una tarifa
+
+Abre **Configurar** en la cuenta. Las opciones aparecen cuando hay tarifas guardadas.
+
+- **Editar una tarifa** permite seleccionar el suministro y la fecha en una lista. Corrige los valores que aparecen en el formulario. Si cambias la fecha, la tarifa se mueve y se conserva el resto del calendario. No puedes moverla a una fecha ocupada.
+- **Eliminar una tarifa** muestra la tarifa elegida. Marca la confirmación y envía el formulario para borrarla. Sin confirmar, se conserva.
+- Para dividir una tarifa en dos periodos, añade primero la segunda fecha con los importes que se aplican desde entonces. Después edita los importes de la primera fecha. Así evitas dejar días sin precio.
+
+Al borrar una tarifa se prolonga la anterior hasta la siguiente. Si retrasas o eliminas la primera,
+los días que quedan sin precio pierden sus estadísticas de coste al importar. Si eliminas la única tarifa, se retiran los costes del suministro.
+Se conservan los m³ y las demás tarifas. Si la importación está desactivada, Recorder se actualiza al reactivarla.
 
 **Ejemplo ficticio.** Con 1,20 €/m³ y 18 € fijos por bimestre, introduce 1,20 y 9.
 En un mes de 30 días la parte fija es 0,30 €/día. Un consumo de 0,150 m³ añade 0,18 €, hasta 0,48 € ese día.
