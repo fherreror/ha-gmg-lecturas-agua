@@ -81,7 +81,6 @@ To change preferences, open **Settings → Devices & services → Gómez Group M
 | Optional start date | Empty | Overrides the day count. Choose today or up to 1,826 days ago. If a date is saved, select **Clear the start date and use the day count** and save. |
 | Supplies | All | Available in Options after discovery. An empty selection includes future supplies. Selecting specific supplies restricts downloads to that list. |
 
-
 A 05:00 update with two retries six hours apart checks again at 11:00 and 17:00 if needed.
 A noon update with one eight-hour retry checks again at 20:00.
 If **Refresh data** fills the gaps, remaining retries are skipped. Zero is a valid reading.
