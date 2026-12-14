@@ -28,13 +28,17 @@
         "data": {
           "automatic": "Actualización diaria",
           "clock": "Hora local de actualización",
+          "retry_count": "Máximo de reintentos diarios",
+          "retry_hours": "Horas entre reintentos",
           "statistics": "Importar estadísticas externas de agua y coste",
           "days": "Días de histórico inicial (1–1827)",
           "since": "Fecha inicial opcional que sustituye al número de días"
         },
         "data_description": {
-          "automatic": "Actualiza una vez al día. Los botones manuales siguen disponibles si desactivas esta opción.",
+          "automatic": "Activa la consulta diaria y los reintentos configurados. Los botones manuales siguen disponibles si desactivas esta opción.",
           "clock": "Hora de Home Assistant para consultar el portal. El proveedor puede publicar las lecturas con retraso.",
+          "retry_count": "De 0 a 23. Se reintenta si falta la lectura de ayer en algún contador seleccionado. Con 0 se desactiva.",
+          "retry_hours": "De 1 a 23 horas desde la hora programada y entre intentos. Se omiten los que caigan a medianoche o después.",
           "statistics": "Guarda el histórico en Recorder para Energía. Para importar costes, configura también una tarifa.",
           "days": "Incluye hoy. Afecta a la primera descarga y al botón de histórico. La actualización diaria suele revisar 14 días.",
           "since": "Tiene prioridad sobre el número de días. Al ampliar el intervalo, guarda y pulsa Sincronizar histórico."
@@ -82,6 +86,8 @@
         "data": {
           "automatic": "Actualización diaria",
           "clock": "Hora local de actualización",
+          "retry_count": "Máximo de reintentos diarios",
+          "retry_hours": "Horas entre reintentos",
           "statistics": "Importar estadísticas externas de agua y coste",
           "days": "Días de histórico inicial (1–1827)",
           "since": "Fecha inicial opcional que sustituye al número de días",
@@ -89,8 +95,10 @@
           "groups": "Suministros (vacío incluye todos)"
         },
         "data_description": {
-          "automatic": "Actualiza una vez al día. Los botones manuales siguen disponibles si desactivas esta opción.",
+          "automatic": "Activa la consulta diaria y los reintentos configurados. Los botones manuales siguen disponibles si desactivas esta opción.",
           "clock": "Hora de Home Assistant para consultar el portal. El proveedor puede publicar las lecturas con retraso.",
+          "retry_count": "De 0 a 23. Se reintenta si falta la lectura de ayer en algún contador seleccionado. Con 0 se desactiva.",
+          "retry_hours": "De 1 a 23 horas desde la hora programada y entre intentos. Se omiten los que caigan a medianoche o después.",
           "statistics": "Guarda el histórico en Recorder para Energía. Para importar costes, configura también una tarifa.",
           "days": "Incluye hoy. Afecta a la primera descarga y al botón de histórico. La actualización diaria suele revisar 14 días.",
           "since": "Tiene prioridad sobre el número de días. Al ampliar el intervalo, guarda y pulsa Sincronizar histórico.",

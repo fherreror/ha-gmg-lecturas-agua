@@ -28,13 +28,17 @@
         "data": {
           "automatic": "Daily update",
           "clock": "Local update time",
+          "retry_count": "Maximum daily retries",
+          "retry_hours": "Hours between retries",
           "statistics": "Import external water and cost statistics",
           "days": "Initial history in days (1–1827)",
           "since": "Optional start date overriding days"
         },
         "data_description": {
-          "automatic": "Update once a day. Manual buttons remain available when this is off.",
+          "automatic": "Enable the daily update and configured retries. Manual buttons remain available when this is off.",
           "clock": "Time in Home Assistant’s time zone to check the portal. Readings may arrive late.",
+          "retry_count": "0 to 23. Retry if any selected meter lacks yesterday’s reading. Set to 0 to disable.",
+          "retry_hours": "1 to 23 hours from the scheduled time and between retries. Slots at or after midnight are skipped.",
           "statistics": "Save history to Recorder for Energy. Add a tariff to include costs.",
           "days": "Includes today. Used for initial and full downloads. Daily updates normally check 14 days.",
           "since": "Overrides the day count. After extending the range, save and press Synchronize history."
@@ -82,6 +86,8 @@
         "data": {
           "automatic": "Daily update",
           "clock": "Local update time",
+          "retry_count": "Maximum daily retries",
+          "retry_hours": "Hours between retries",
           "statistics": "Import external water and cost statistics",
           "days": "Initial history in days (1–1827)",
           "since": "Optional start date overriding days",
@@ -89,8 +95,10 @@
           "groups": "Supplies (empty selects all)"
         },
         "data_description": {
-          "automatic": "Update once a day. Manual buttons remain available when this is off.",
+          "automatic": "Enable the daily update and configured retries. Manual buttons remain available when this is off.",
           "clock": "Time in Home Assistant’s time zone to check the portal. Readings may arrive late.",
+          "retry_count": "0 to 23. Retry if any selected meter lacks yesterday’s reading. Set to 0 to disable.",
+          "retry_hours": "1 to 23 hours from the scheduled time and between retries. Slots at or after midnight are skipped.",
           "statistics": "Save history to Recorder for Energy. Add a tariff to include costs.",
           "days": "Includes today. Used for initial and full downloads. Daily updates normally check 14 days.",
           "since": "Overrides the day count. After extending the range, save and press Synchronize history.",

@@ -4,7 +4,7 @@
 
 [English](README.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Pruebas](CONTRIBUTING.md)
 
-0.1.0-beta.7 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
+0.1.0-beta.8 · Home Assistant Core 2026.12.2 o posterior · Configuración gráfica
 
 El mínimo incluye la [actualización de seguridad de Core](SECURITY.md#core-2026122-and-json-compatibility). Comprueba la versión antes de instalar manualmente.
 
@@ -33,7 +33,7 @@ Quedan por validar en instalaciones reales la calefacción, otros suministros y 
 
 1. En HACS / Marketplace abre el menú de repositorios personalizados.
 2. Añade `https://github.com/fherreror/ha-gmg-lecturas-agua` como **Integración**.
-3. Selecciona la versión `0.1.0-beta.7`, descárgala y reinicia Home Assistant.
+3. Selecciona la versión `0.1.0-beta.8`, descárgala y reinicia Home Assistant.
 4. Abre **Ajustes → Dispositivos y servicios → Añadir integración** y busca **Gómez Group Metering**.
 
 Si la versión no aparece, abre la ficha del repositorio en Marketplace y busca las versiones preliminares en el selector de descarga.
@@ -73,12 +73,20 @@ Para modificar estos valores abre **Ajustes → Dispositivos y servicios → Gó
 
 | Campo | Valor inicial | Efecto |
 | --- | --- | --- |
-| Actualización diaria | Activada | Una consulta programada al día. Al desactivarla siguen disponibles la carga inicial y los botones. |
+| Actualización diaria | Activada | Consulta diaria con reintentos opcionales. Al desactivarla siguen disponibles la carga inicial y los botones. |
 | Hora local de actualización | 05:30 | Usa la zona horaria de Home Assistant. No determina cuándo publica datos el proveedor. |
+| Máximo de reintentos diarios | 0 | De 0 a 23. Con 0 se desactivan. Se consulta de nuevo si falta la lectura de ayer en algún contador activo seleccionado. |
+| Horas entre reintentos | 6 | De 1 a 23 horas. Se cuentan desde la hora local programada. Solo se usan los horarios anteriores a medianoche. |
 | Importar estadísticas externas de agua y coste | Desactivado | Necesita Recorder activo. Los sensores funcionan sin importar estadísticas. |
 | Días de histórico inicial | 365 | Entre 1 y 1.827 días, incluido hoy. Los datos disponibles pueden cubrir menos tiempo. |
 | Fecha inicial opcional | Vacía | Sustituye al número de días. Admite desde hoy hasta 1.826 días atrás. Si ya hay una fecha guardada, marca **Borrar la fecha inicial y usar el número de días** y guarda. |
 | Suministros | Todos | Aparece en Opciones tras el descubrimiento. Vacío incluye también los suministros futuros. Una selección explícita limita la descarga a esos suministros. |
+
+
+Con una consulta a las 05:00 y dos reintentos cada seis horas, se vuelve a consultar a las 11:00 y a las 17:00 si hace falta.
+A las 12:00 con un reintento cada ocho horas, la segunda consulta sería a las 20:00.
+Si **Actualizar datos** completa las lecturas, se omiten los reintentos pendientes. Una lectura de cero cuenta como válida.
+Los reintentos respetan la espera mínima y los límites del proveedor.
 
 **Ejemplo.** Para cargar desde enero de 2025, elige el 1 de enero de 2025 como fecha inicial.
 Para volver a los últimos 90 días, escribe 90, marca la casilla de borrado y guarda.
