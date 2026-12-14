@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.8
+
+- Add optional same-day retries for missing readings from yesterday, with configurable count and interval.
+- Show the next applicable retry and skip remaining attempts after successful manual recovery.
+
 ## 0.1.0-beta.7
 
 - Suggest three decimal places for water volumes in m³ while preserving manual display choices.

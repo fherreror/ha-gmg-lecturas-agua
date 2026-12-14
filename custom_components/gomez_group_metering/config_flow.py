@@ -26,6 +26,12 @@ def preferences(o: Mapping[str, Any]) -> dict[Any, Any]:
     return {
         vol.Required("automatic", default=o.get("automatic", True)): bool,
         vol.Required("clock", default=o.get("clock", "05:30:00")): sel.TimeSelector(),
+        vol.Required("retry_count", default=o.get("retry_count", 0)): vol.All(
+            vol.Coerce(int), vol.Range(min=0, max=23)
+        ),
+        vol.Required("retry_hours", default=o.get("retry_hours", 6)): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=23)
+        ),
         vol.Required("statistics", default=o.get("statistics", False)): bool,
         vol.Required("days", default=o.get("days", 365)): vol.All(
             vol.Coerce(int), vol.Range(min=1, max=1827)

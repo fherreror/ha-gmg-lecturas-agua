@@ -4,7 +4,7 @@
 
 [Guía completa en español](README.es.md) · [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Testing](CONTRIBUTING.md)
 
-0.1.0-beta.7 · Home Assistant Core 2026.12.2 or later · UI setup
+0.1.0-beta.8 · Home Assistant Core 2026.12.2 or later · UI setup
 
 The minimum includes the [Core security update](SECURITY.md#core-2026122-and-json-compatibility). Check your version before installing manually.
 
@@ -32,7 +32,7 @@ annual usage and costs in Energy. Heating, other supplies and hourly readings st
 
 1. In HACS / Marketplace open the custom repositories menu.
 2. Add `https://github.com/fherreror/ha-gmg-lecturas-agua` as an **Integration**.
-3. Select version `0.1.0-beta.7`, download it and restart Home Assistant.
+3. Select version `0.1.0-beta.8`, download it and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Gómez Group Metering**.
 
 If the version is missing, look for prereleases in the repository download selector in Marketplace.
@@ -72,12 +72,19 @@ To change preferences, open **Settings → Devices & services → Gómez Group M
 
 | Field | Default | Effect |
 | --- | --- | --- |
-| Daily update | On | One scheduled update per day. Initial setup and manual buttons still work when disabled. |
+| Daily update | On | Daily check with optional retries. Initial setup and manual buttons still work when disabled. |
 | Local update time | 05:30 | Uses the Home Assistant time zone. The provider controls publication times. |
+| Maximum daily retries | 0 | 0 to 23. Zero disables retries. Retry if any selected active meter lacks yesterday’s reading. |
+| Hours between retries | 6 | 1 to 23 hours, starting from the scheduled local time. Only slots before midnight are used. |
 | Import external water and cost statistics | Off | Requires Recorder. Sensors work independently of the import. |
 | Initial history in days | 365 | From 1 to 1,827 days including today. Actual history may be shorter. |
 | Optional start date | Empty | Overrides the day count. Choose today or up to 1,826 days ago. If a date is saved, select **Clear the start date and use the day count** and save. |
 | Supplies | All | Available in Options after discovery. An empty selection includes future supplies. Selecting specific supplies restricts downloads to that list. |
+
+A 05:00 update with two retries six hours apart checks again at 11:00 and 17:00 if needed.
+A noon update with one eight-hour retry checks again at 20:00.
+If **Refresh data** fills the gaps, remaining retries are skipped. Zero is a valid reading.
+Retries respect the cooldown and provider limits.
 
 **Example.** To import from January 2025, set the start date to January 1, 2025.
 To switch back to the last 90 days, enter 90, check the clear date box and save.

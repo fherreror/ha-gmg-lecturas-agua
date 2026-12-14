@@ -48,6 +48,18 @@ def schedule(now: datetime, options: Mapping[str, Any]) -> datetime:
     return target if target > now else target + DAY
 
 
+def retry_hours(primary: datetime, options: Mapping[str, Any]) -> list[int]:
+    """Anchor local slots to the primary clock, including after a reload."""
+    step = options.get("retry_hours", 6)
+    return list(range(primary.hour + step, 24, step))[: options.get("retry_count", 0)]
+
+
+def missing_yesterday(meters: Inventory, today: date) -> bool:
+    """Check selected active meters only. A zero reading is valid."""
+    day = (today - DAY).isoformat()
+    return any(m["rows"].get(day, [None])[0] is None for m in meters.values())
+
+
 def retry_seconds(value: str | None) -> int:
     try:
         if str(value).isdigit():
@@ -157,6 +169,18 @@ class Coordinator(DataUpdateCoordinator[Inventory]):
                 second=target.second,
             )
         )
+        if self.entry.options.get("automatic", True) and (
+            hours := retry_hours(target, self.entry.options)
+        ):
+            self.entry.async_on_unload(
+                async_track_time_change(
+                    self.hass,
+                    self.retry_missing,
+                    hour=hours,
+                    minute=target.minute,
+                    second=target.second,
+                )
+            )
         self.entry.async_on_unload(
             async_track_time_change(
                 self.hass, self.midnight, hour=0, minute=0, second=1
@@ -208,7 +232,32 @@ class Coordinator(DataUpdateCoordinator[Inventory]):
 
     async def scheduled(self, now: datetime) -> None:
         if self.entry.options.get("automatic", True):
-            await self.run_sync()
+            await self.run_slot()
+
+    async def retry_missing(self, now: datetime) -> None:
+        """Recheck the cache so manual updates can satisfy pending retries."""
+        if not now.fold and missing_yesterday(self.state.get("meters", {}), now.date()):
+            await self.run_slot()
+
+    async def run_slot(self) -> None:
+        """Advance the diagnostic even when a cooldown or outage prevents a refresh."""
+        self.values[self.account]["next_sync"] = self.next_sync(dt_util.now())
+        self.async_update_listeners()
+        await self.run_sync()
+
+    def next_sync(self, now: datetime) -> datetime | None:
+        opts = self.entry.options
+        if not opts.get("automatic", True):
+            return None
+        primary = schedule(now, opts)
+        if primary.date() > now.date() and missing_yesterday(
+            self.state.get("meters", {}), now.date()
+        ):
+            for hour in retry_hours(primary, opts):
+                slot = (primary - DAY).replace(hour=hour)
+                if slot > now:
+                    return slot
+        return primary
 
     async def run_sync(self, full: bool = False, manual: bool = False) -> None:
         """Keep scheduled and button requests tied to the entry lifetime."""
@@ -468,9 +517,7 @@ class Coordinator(DataUpdateCoordinator[Inventory]):
         self.values = {
             self.account: dict(
                 last_sync=dt_util.utc_from_timestamp(last) if last else None,
-                next_sync=schedule(dt_util.now(), opts)
-                if opts.get("automatic", True)
-                else None,
+                next_sync=self.next_sync(dt_util.now()),
                 count=len(cache),
             )
         }
